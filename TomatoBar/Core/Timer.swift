@@ -29,6 +29,8 @@ struct TBScheduleRule {
 }
 
 class TBTimer: ObservableObject {
+    static let shared = TBTimer()
+
     @AppStorage("stopAfterBreak") var stopAfterBreak = false
     @AppStorage("showTimerInMenuBar") var showTimerInMenuBar = true
     @AppStorage("workIntervalLength") var workIntervalLength = 25

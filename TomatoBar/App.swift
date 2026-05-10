@@ -8,7 +8,47 @@ extension NSImage.Name {
     static let longRest = Self("BarIconLongRest")
 }
 
+extension Color {
+    static let tbTomato = Color(red: 0xE8 / 255.0, green: 0x4B / 255.0, blue: 0x36 / 255.0)
+    static let tbLabelSub = Color(red: 0x86 / 255.0, green: 0x86 / 255.0, blue: 0x8B / 255.0)
+}
+
 private let digitFont = NSFont.monospacedDigitSystemFont(ofSize: 0, weight: .regular)
+
+struct TBPreferencesView: View {
+    @EnvironmentObject var timer: TBTimer
+
+    var body: some View {
+        TabView {
+            IntervalsView()
+                .environmentObject(timer)
+                .tabItem {
+                    Label(
+                        NSLocalizedString("TBPreferencesView.intervals.tab", comment: "Intervals tab"),
+                        systemImage: "clock"
+                    )
+                }
+            SettingsView()
+                .environmentObject(timer)
+                .tabItem {
+                    Label(
+                        NSLocalizedString("TBPreferencesView.settings.tab", comment: "Settings tab"),
+                        systemImage: "gearshape"
+                    )
+                }
+            SoundsView()
+                .environmentObject(timer.player)
+                .tabItem {
+                    Label(
+                        NSLocalizedString("TBPreferencesView.sounds.tab", comment: "Sounds tab"),
+                        systemImage: "speaker.wave.2"
+                    )
+                }
+        }
+        .tint(.tbTomato)
+        .frame(width: 540, height: 600)
+    }
+}
 
 @main
 struct TBApp: App {
@@ -20,7 +60,10 @@ struct TBApp: App {
     }
 
     var body: some Scene {
-        Settings {}
+        Settings {
+            TBPreferencesView()
+                .environmentObject(TBTimer.shared)
+        }
     }
 }
 
