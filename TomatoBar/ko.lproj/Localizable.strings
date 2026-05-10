@@ -22,6 +22,7 @@
 "TBPopoverView.preferences.label" = "환경설정…";
 "TBPopoverView.about.label" = "앱 정보";
 "TBPopoverView.quit.label" = "종료";
+"TBPreferencesView.window.title" = "Tiny Tomato 환경설정";
 "TBPreferencesView.intervals.tab" = "간격";
 "TBPreferencesView.settings.tab" = "설정";
 "TBPreferencesView.sounds.tab" = "사운드";

@@ -22,6 +22,7 @@
 "TBPopoverView.preferences.label" = "Preferences…";
 "TBPopoverView.about.label" = "About";
 "TBPopoverView.quit.label" = "Quit";
+"TBPreferencesView.window.title" = "Tiny Tomato Preferences";
 "TBPreferencesView.intervals.tab" = "Intervals";
 "TBPreferencesView.settings.tab" = "Settings";
 "TBPreferencesView.sounds.tab" = "Sounds";

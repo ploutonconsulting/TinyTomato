@@ -40,13 +40,8 @@ struct TBPopoverView: View {
 
             Group {
                 Button {
-                    NSApp.activate(ignoringOtherApps: true)
-                    if #available(macOS 14, *) {
-                        NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
-                    } else {
-                        NSApp.sendAction(Selector(("showPreferencesWindow:")), to: nil, from: nil)
-                    }
                     TBStatusItem.shared.closePopover(nil)
+                    TBStatusItem.shared.showPreferences()
                 } label: {
                     Text(NSLocalizedString("TBPopoverView.preferences.label",
                                            comment: "Preferences label"))

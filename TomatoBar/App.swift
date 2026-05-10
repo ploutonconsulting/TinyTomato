@@ -46,6 +46,7 @@ struct TBPreferencesView: View {
                 }
         }
         .tint(.tbTomato)
+        .padding(.top, 12)
         .frame(width: 540, height: 600)
     }
 }
@@ -60,16 +61,14 @@ struct TBApp: App {
     }
 
     var body: some Scene {
-        Settings {
-            TBPreferencesView()
-                .environmentObject(TBTimer.shared)
-        }
+        Settings {}
     }
 }
 
 class TBStatusItem: NSObject, NSApplicationDelegate {
     private var popover = NSPopover()
     private var statusBarItem: NSStatusItem?
+    private var preferencesWindow: NSWindow?
     static var shared: TBStatusItem!
 
     func applicationDidFinishLaunching(_: Notification) {
@@ -127,5 +126,22 @@ class TBStatusItem: NSObject, NSApplicationDelegate {
         } else {
             showPopover(sender)
         }
+    }
+
+    func showPreferences() {
+        if preferencesWindow == nil {
+            let hosting = NSHostingController(
+                rootView: TBPreferencesView().environmentObject(TBTimer.shared)
+            )
+            let window = NSWindow(contentViewController: hosting)
+            window.title = NSLocalizedString("TBPreferencesView.window.title",
+                                             comment: "Preferences window title")
+            window.styleMask = [.titled, .closable, .miniaturizable]
+            window.isReleasedWhenClosed = false
+            window.center()
+            preferencesWindow = window
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        preferencesWindow?.makeKeyAndOrderFront(nil)
     }
 }
