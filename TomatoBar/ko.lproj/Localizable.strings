@@ -1,40 +1,85 @@
-"IntervalsView.min" = "%d 분";
-"IntervalsView.workIntervalLength.label" = "작업 시간:";
-"IntervalsView.shortRestIntervalLength.label" = "짧은 휴식 시간:";
-"IntervalsView.longRestIntervalLength.label" = "긴 휴식 시간:";
-"IntervalsView.longRestIntervalLength.help" = "작업 시간을 끝낸 후 취하는 긴 휴식 시간";
-"IntervalsView.workIntervalsInSet.label" = "작업 시간 반복 횟수:";
-"IntervalsView.workIntervalsInSet.help" = "긴 휴식 시간 전까지 작업 시간을 몇 번 반복 할 것인지";
-"SettingsView.shortcut.label" = "단축키";
-"SettingsView.stopAfterBreak.label" = "휴식 후 중지";
-"SettingsView.showTimerInMenuBar.label" = "메뉴 막대에서 타이머 보기";
-"SettingsView.launchAtLogin.label" = "로그인 후 실행";
-"SettingsView.autoStartEnabled.label" = "자동 시작";
-"SettingsView.autoStartTime.label" = "시작 시간";
-"SettingsView.autoStopEnabled.label" = "자동 중지";
-"SettingsView.autoStopTime.label" = "중지 시간";
-"SoundsView.startSoundEnabled.label" = "시작";
-"SoundsView.startSoundName.label" = "소리";
-"SoundsView.endSoundEnabled.label" = "종료";
-"SoundsView.endSoundName.label" = "소리";
+// Popover
 "TBPopoverView.start.label" = "시작";
 "TBPopoverView.stop.label" = "중지";
 "TBPopoverView.preferences.label" = "환경설정…";
 "TBPopoverView.about.label" = "앱 정보";
 "TBPopoverView.quit.label" = "종료";
+
+// Preferences window
 "TBPreferencesView.window.title" = "Tiny Tomato 환경설정";
-"TBPreferencesView.intervals.tab" = "간격";
-"TBPreferencesView.settings.tab" = "설정";
-"TBPreferencesView.sounds.tab" = "사운드";
-"General" = "일반";
-"Schedule" = "일정";
+"Configure" = "구성";
+"Insight" = "통계";
+"Today" = "오늘";
+"Reset" = "재설정";
+"StartSession" = "세션 시작";
+"PauseSession" = "세션 일시정지";
+"ComingSoon" = "곧 제공";
+
+// Sidebar items
+"Cadence" = "리듬";
+"Behavior" = "동작";
 "Sound" = "사운드";
+"TBPreferencesView.history.title" = "기록";
+"TBPreferencesView.about.title" = "정보";
+
+// Section header titles + subtitles
+"TBPreferencesView.section.cadence.title" = "리듬";
+"TBPreferencesView.section.cadence.subtitle" = "집중과 휴식 리듬을 조정하세요.";
+"TBPreferencesView.section.behavior.title" = "동작";
+"TBPreferencesView.section.behavior.subtitle" = "일정, 알림, 단축키 설정.";
+"TBPreferencesView.section.sound.title" = "사운드";
+"TBPreferencesView.section.sound.subtitle" = "시작과 끝에 재생할 소리.";
+"TBPreferencesView.section.history.title" = "기록";
+"TBPreferencesView.section.history.subtitle" = "지난 집중 세션 보기.";
+"TBPreferencesView.section.about.title" = "정보";
+"TBPreferencesView.section.about.subtitle" = "버전, 크레딧, 사용된 라이브러리.";
+
+// Cadence panel
+"CadenceView.cycleCaption" = "한 세트 · %d 분";
+"Cadence.legend.work" = "작업";
+"Cadence.legend.short" = "짧은 휴식";
+"Cadence.legend.long" = "긴 휴식";
+"Cadence.knob.work" = "작업";
+"Cadence.knob.short" = "짧은 휴식";
+"Cadence.knob.long" = "긴 휴식";
+"Cadence.knob.sets" = "세트";
+"Cadence.unit.min" = "분";
+"Cadence.unit.sets" = "회";
+"Cadence.footer.hint" = "블록을 끌어 세트를 조정하세요.";
+"Cadence.footer.totalToday" = "오늘 총 집중 · %@";
+"Cadence.footer.preview" = "미리보기";
+
+// Behavior panel
+"WorkingHours" = "근무 시간";
+"ActiveNow" = "진행 중";
+"WorkingHours.daysCount" = "%d / 7 일";
+"SettingsView.autoStartEnabled.label" = "세션 자동 시작";
+"Behavior.autoStart.hint" = "시작 시간이 되면 자동으로 시작";
+"SettingsView.autoStopEnabled.label" = "세션 자동 중지";
+"Behavior.autoStop.hint" = "근무 시간이 끝나면 자동으로 중지";
+"SettingsView.showTimerInMenuBar.label" = "메뉴 막대에서 타이머 보기";
+"SettingsView.notificationsEnabled.label" = "알림 표시";
+"SettingsView.stopAfterBreak.label" = "휴식 후 중지";
+"SettingsView.launchAtLogin.label" = "로그인 후 실행";
+"Shortcut" = "전역 단축키";
+"Behavior.shortcut.hint" = "어디서나 타이머를 시작/중지";
+"TBPreferencesView.theme.label" = "테마";
+"TBPreferencesView.theme.auto" = "자동";
+"TBPreferencesView.theme.light" = "라이트";
+"TBPreferencesView.theme.dark" = "다크";
+
+// Sound panel
+"SoundsView.startSoundEnabled.label" = "시작 시";
+"SoundsView.endSoundEnabled.label" = "종료 시";
+"TickDuringWork.label" = "작업 중 메트로놈";
+"TickDuringWork.help" = "집중 블록 동안 부드러운 똑딱 소리";
+"SoundsView.useCustomVolume.label" = "사용자 지정 음량";
+"Volume.custom.hint" = "시스템 음량을 무시";
 "Volume" = "음량";
 "Quiet" = "조용히";
 "Loud" = "크게";
-"SoundsView.useCustomVolume.label" = "사용자 지정 음량";
-"SoundsView.customVolumeLevel.label" = "음량";
-"SettingsView.notificationsEnabled.label" = "알림 표시";
+
+// Notifications
 "TBTimer.onWorkStart.title" = "작업 시작";
 "TBTimer.onWorkStart.body" = "집중하세요!";
 "TBTimer.onRestStart.title" = "시간 종료";

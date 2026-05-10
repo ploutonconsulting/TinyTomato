@@ -150,6 +150,60 @@ struct ScheduleRuleTests {
     }
 }
 
+// MARK: - Working Days Migration Tests
+
+struct WorkingDaysMigrationTests {
+    /// When `workingDays` already has user content, the migration is a no-op.
+    @Test func noMigrationWhenAlreadySet() {
+        let result = TBTimer.migrateWorkingDaysIfNeeded(
+            workingDays: 0b0000010,
+            autoStartDays: 0b0111110,
+            autoStopDays: 0b0111110
+        )
+        #expect(result == nil)
+    }
+
+    /// When both legacy bitmasks are empty too, the migration returns nil.
+    @Test func noMigrationWhenEverythingZero() {
+        let result = TBTimer.migrateWorkingDaysIfNeeded(
+            workingDays: 0,
+            autoStartDays: 0,
+            autoStopDays: 0
+        )
+        #expect(result == nil)
+    }
+
+    /// Identical legacy bitmasks copy through unchanged.
+    @Test func migrationCopiesIdenticalBitmasks() {
+        let result = TBTimer.migrateWorkingDaysIfNeeded(
+            workingDays: 0,
+            autoStartDays: 0b0111110,
+            autoStopDays: 0b0111110
+        )
+        #expect(result == 0b0111110)
+    }
+
+    /// Divergent legacy bitmasks OR-merge into one set.
+    @Test func migrationMergesDivergentBitmasks() {
+        let result = TBTimer.migrateWorkingDaysIfNeeded(
+            workingDays: 0,
+            autoStartDays: 0b0011110,
+            autoStopDays: 0b1000000
+        )
+        #expect(result == 0b1011110)
+    }
+
+    /// Migration still seeds when only one legacy key has content.
+    @Test func migrationFromOneSidedLegacy() {
+        let result = TBTimer.migrateWorkingDaysIfNeeded(
+            workingDays: 0,
+            autoStartDays: 0b0000010,
+            autoStopDays: 0
+        )
+        #expect(result == 0b0000010)
+    }
+}
+
 // MARK: - Log Event Encoding Tests
 
 struct LogEventEncodingTests {

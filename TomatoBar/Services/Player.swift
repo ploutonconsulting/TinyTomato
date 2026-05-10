@@ -40,6 +40,16 @@ class TBPlayer: ObservableObject {
         play(endSound)
     }
 
+    /// Quiet metronome blip used by the "Tick during work" Behavior toggle.
+    /// Reuses the bundled "Ticking" sample at one-quarter custom volume so
+    /// it stays under the start/end accent sounds.
+    func playTick() {
+        guard let asset = NSDataAsset(name: "ticking"),
+              let sound = NSSound(data: asset.data) else { return }
+        sound.volume = useCustomVolume ? Float(customVolumeLevel) * 0.25 : 0.25
+        sound.play()
+    }
+
     /// Plays a copy of the sound, applying custom volume if enabled.
     /// Copying allows concurrent playback (e.g. preview + timer).
     private func play(_ sound: NSSound?) {

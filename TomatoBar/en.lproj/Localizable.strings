@@ -1,40 +1,85 @@
-"IntervalsView.min" = "%d min";
-"IntervalsView.workIntervalLength.label" = "Work interval:";
-"IntervalsView.shortRestIntervalLength.label" = "Short rest interval:";
-"IntervalsView.longRestIntervalLength.label" = "Long rest interval:";
-"IntervalsView.longRestIntervalLength.help" = "Duration of the lengthy break, taken after finishing work interval set";
-"IntervalsView.workIntervalsInSet.label" = "Work intervals in a set:";
-"IntervalsView.workIntervalsInSet.help" = "Number of working intervals in the set, after which a lengthy break taken";
-"SettingsView.shortcut.label" = "Shortcut";
-"SettingsView.stopAfterBreak.label" = "Stop after break";
-"SettingsView.showTimerInMenuBar.label" = "Show timer in menu bar";
-"SettingsView.launchAtLogin.label" = "Launch at login";
-"SettingsView.autoStartEnabled.label" = "Auto-start";
-"SettingsView.autoStartTime.label" = "Start time";
-"SettingsView.autoStopEnabled.label" = "Auto-stop";
-"SettingsView.autoStopTime.label" = "Stop time";
-"SoundsView.startSoundEnabled.label" = "Start";
-"SoundsView.startSoundName.label" = "Sound";
-"SoundsView.endSoundEnabled.label" = "End";
-"SoundsView.endSoundName.label" = "Sound";
+// Popover
 "TBPopoverView.start.label" = "Start";
 "TBPopoverView.stop.label" = "Stop";
 "TBPopoverView.preferences.label" = "Preferences…";
 "TBPopoverView.about.label" = "About";
 "TBPopoverView.quit.label" = "Quit";
+
+// Preferences window
 "TBPreferencesView.window.title" = "Tiny Tomato Preferences";
-"TBPreferencesView.intervals.tab" = "Intervals";
-"TBPreferencesView.settings.tab" = "Settings";
-"TBPreferencesView.sounds.tab" = "Sounds";
-"General" = "General";
-"Schedule" = "Schedule";
+"Configure" = "Configure";
+"Insight" = "Insight";
+"Today" = "Today";
+"Reset" = "Reset";
+"StartSession" = "Start session";
+"PauseSession" = "Pause session";
+"ComingSoon" = "Coming soon";
+
+// Sidebar items
+"Cadence" = "Cadence";
+"Behavior" = "Behavior";
 "Sound" = "Sound";
+"TBPreferencesView.history.title" = "History";
+"TBPreferencesView.about.title" = "About";
+
+// Section header titles + subtitles
+"TBPreferencesView.section.cadence.title" = "Cadence";
+"TBPreferencesView.section.cadence.subtitle" = "Tune the rhythm of focus and rest.";
+"TBPreferencesView.section.behavior.title" = "Behavior";
+"TBPreferencesView.section.behavior.subtitle" = "Schedule, alerts, and global shortcut.";
+"TBPreferencesView.section.sound.title" = "Sound";
+"TBPreferencesView.section.sound.subtitle" = "What plays at the start and end of each block.";
+"TBPreferencesView.section.history.title" = "History";
+"TBPreferencesView.section.history.subtitle" = "Your past focus sessions.";
+"TBPreferencesView.section.about.title" = "About";
+"TBPreferencesView.section.about.subtitle" = "Version, credits, and acknowledgements.";
+
+// Cadence panel
+"CadenceView.cycleCaption" = "One full set · %d min";
+"Cadence.legend.work" = "Work";
+"Cadence.legend.short" = "Short";
+"Cadence.legend.long" = "Long";
+"Cadence.knob.work" = "Work";
+"Cadence.knob.short" = "Short rest";
+"Cadence.knob.long" = "Long rest";
+"Cadence.knob.sets" = "Sets";
+"Cadence.unit.min" = "min";
+"Cadence.unit.sets" = "intervals";
+"Cadence.footer.hint" = "Drag a block above to reshape this set.";
+"Cadence.footer.totalToday" = "Total focus today · %@";
+"Cadence.footer.preview" = "Preview";
+
+// Behavior panel
+"WorkingHours" = "Working hours";
+"ActiveNow" = "Active now";
+"WorkingHours.daysCount" = "%d / 7 days";
+"SettingsView.autoStartEnabled.label" = "Auto-start session";
+"Behavior.autoStart.hint" = "Begin automatically at start time";
+"SettingsView.autoStopEnabled.label" = "Auto-stop session";
+"Behavior.autoStop.hint" = "Wrap up when working hours end";
+"SettingsView.showTimerInMenuBar.label" = "Show timer in menu bar";
+"SettingsView.notificationsEnabled.label" = "Show notifications";
+"SettingsView.stopAfterBreak.label" = "Stop after break";
+"SettingsView.launchAtLogin.label" = "Launch at login";
+"Shortcut" = "Global shortcut";
+"Behavior.shortcut.hint" = "Start or stop the timer from anywhere";
+"TBPreferencesView.theme.label" = "Appearance";
+"TBPreferencesView.theme.auto" = "Auto";
+"TBPreferencesView.theme.light" = "Light";
+"TBPreferencesView.theme.dark" = "Dark";
+
+// Sound panel
+"SoundsView.startSoundEnabled.label" = "On start";
+"SoundsView.endSoundEnabled.label" = "On end";
+"TickDuringWork.label" = "Tick during work";
+"TickDuringWork.help" = "Soft metronome under each focus block";
+"SoundsView.useCustomVolume.label" = "Use custom volume";
+"Volume.custom.hint" = "Override system level";
 "Volume" = "Volume";
 "Quiet" = "Quiet";
 "Loud" = "Loud";
-"SoundsView.useCustomVolume.label" = "Custom volume";
-"SoundsView.customVolumeLevel.label" = "Volume";
-"SettingsView.notificationsEnabled.label" = "Show notifications";
+
+// Notifications
 "TBTimer.onWorkStart.title" = "Work started";
 "TBTimer.onWorkStart.body" = "Stay focused!";
 "TBTimer.onRestStart.title" = "Time's up";

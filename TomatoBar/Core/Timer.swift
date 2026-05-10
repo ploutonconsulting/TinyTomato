@@ -50,6 +50,14 @@ class TBTimer: ObservableObject {
     @AppStorage("autoStopMinutesSinceMidnight") var autoStopMinutesSinceMidnight = 1020
     // Same bitmask layout as autoStartDays. Default Mon–Fri.
     @AppStorage("autoStopDays") var autoStopDays = 0b0111110
+    // Unified Design C "working hours" days bitmask. Replaces per-rule
+    // `autoStartDays`/`autoStopDays` from the user's perspective; the older
+    // keys are still read once at first launch as a migration source.
+    @AppStorage("workingDays") var workingDays = 0
+    // Optional metronome under each focus block.
+    @AppStorage("tickDuringWork") var tickDuringWork = false
+    // User-chosen Preferences theme: "auto" | "light" | "dark".
+    @AppStorage("themeMode") var themeModeRaw = "auto"
 
     private var stateMachine = TBStateMachine(state: .idle)
     public let player = TBPlayer()
@@ -83,7 +91,7 @@ class TBTimer: ObservableObject {
         TBScheduleRule(
             enabled: autoStartEnabled,
             minutesSinceMidnight: autoStartMinutesSinceMidnight,
-            daysBitmask: autoStartDays
+            daysBitmask: workingDays
         )
     }
 
@@ -91,8 +99,36 @@ class TBTimer: ObservableObject {
         TBScheduleRule(
             enabled: autoStopEnabled,
             minutesSinceMidnight: autoStopMinutesSinceMidnight,
-            daysBitmask: autoStopDays
+            daysBitmask: workingDays
         )
+    }
+
+    /// True when the wall-clock is on a `workingDays` weekday and the
+    /// time-of-day falls within `[autoStartMinutesSinceMidnight,
+    /// autoStopMinutesSinceMidnight]`. Used by the Behavior tab's
+    /// "Active now" indicator.
+    var isInWorkingHours: Bool {
+        let calendar = Calendar.current
+        let now = Date()
+        let weekday = calendar.component(.weekday, from: now)
+        let dayBit = 1 << (weekday - 1)
+        guard workingDays & dayBit != 0 else { return false }
+        let mins = calendar.component(.hour, from: now) * 60
+            + calendar.component(.minute, from: now)
+        return mins >= autoStartMinutesSinceMidnight
+            && mins <= autoStopMinutesSinceMidnight
+    }
+
+    /// One-shot migration: if `workingDays` has not been written yet
+    /// (still the default `0`) but either of the legacy per-rule day
+    /// bitmasks has user content, seed `workingDays` with their union.
+    /// Idempotent — once `workingDays != 0`, the migration is a no-op.
+    static func migrateWorkingDaysIfNeeded(workingDays: Int,
+                                           autoStartDays: Int,
+                                           autoStopDays: Int) -> Int? {
+        guard workingDays == 0 else { return nil }
+        let merged = autoStartDays | autoStopDays
+        return merged == 0 ? nil : merged
     }
 
     /// Shared conversion from minutes-since-midnight to a `Date` whose
@@ -113,6 +149,14 @@ class TBTimer: ObservableObject {
     }
 
     init() {
+        if let migrated = Self.migrateWorkingDaysIfNeeded(
+            workingDays: workingDays,
+            autoStartDays: autoStartDays,
+            autoStopDays: autoStopDays
+        ) {
+            workingDays = migrated
+        }
+
         /*
          * State diagram
          *
@@ -239,6 +283,9 @@ class TBTimer: ObservableObject {
         /* Cannot publish updates from background thread */
         DispatchQueue.main.async { [self] in
             updateTimeLeft()
+            if tickDuringWork, stateMachine.state == .work {
+                player.playTick()
+            }
             let timeLeft = finishTime.timeIntervalSince(Date())
             if timeLeft <= 0 {
                 /*

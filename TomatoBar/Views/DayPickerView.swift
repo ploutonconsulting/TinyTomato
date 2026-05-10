@@ -7,46 +7,55 @@
 
 import SwiftUI
 
-
-/// A row of 7 single-letter day-toggle buttons ordered by the locale's first weekday.
+/// Design C "weekly chips" — 7 capsule pills (M T W T F S S in the locale's
+/// preferred weekday order) bound to a day-of-week bitmask.
 ///
-/// Bit 0 (Sunday) through bit 6 (Saturday) in `days` represent selected days.
-/// Used for both the auto-start and auto-stop schedule day pickers.
-///
-/// - Parameter days: Bitmask binding where each bit represents a day of the week.
-struct DayPickerView: View {
-    @Binding var days: Int
+/// Bit 0 (Sunday) through bit 6 (Saturday) represent selected days, matching
+/// `Calendar.weekday - 1`. Active chips render with the tomato accent and a
+/// subtle glow; inactive chips fall back to the dim panel surface.
+struct WeekChipRow: View {
+    @Binding var selection: Int
     private let calendar: Calendar
-    // Symbols computed once from the injected calendar (index 0 = Sunday)
     private let symbols: [String]
 
-    init(days: Binding<Int>, calendar: Calendar = .current) {
-        self._days = days
+    init(selection: Binding<Int>, calendar: Calendar = .current) {
+        self._selection = selection
         self.calendar = calendar
         self.symbols = calendar.veryShortWeekdaySymbols
     }
 
-    /// Returns weekday indices (1-based) in the locale's preferred order.
-    /// Shifts the 0–6 range so the locale's first weekday appears first.
     private var orderedWeekdays: [Int] {
-        let first = calendar.firstWeekday // 1 = Sunday, 2 = Monday, etc.
+        let first = calendar.firstWeekday
         return (0 ..< 7).map { (first - 1 + $0) % 7 + 1 }
     }
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 6) {
             ForEach(orderedWeekdays, id: \.self) { weekday in
                 let bit = 1 << (weekday - 1)
-                let isOn = days & bit != 0
-                Button(symbols[weekday - 1]) {
-                    days ^= bit // XOR toggles exactly this day's bit
+                let isOn = selection & bit != 0
+                Button {
+                    selection ^= bit
+                } label: {
+                    Text(symbols[weekday - 1])
+                        .font(.system(size: 11, weight: .semibold))
+                        .frame(width: 24, height: 24)
+                        .background(
+                            RoundedRectangle(cornerRadius: 6)
+                                .fill(isOn ? Color.tbTomato : Color.tbTomato.opacity(0.08))
+                        )
+                        .foregroundColor(isOn ? .white : .tbLabelSub)
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.mini)
-                .background(isOn ? Color.accentColor.opacity(0.2) : Color.clear)
-                .clipShape(RoundedRectangle(cornerRadius: 4))
+                .buttonStyle(.plain)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
+}
+
+/// Backwards-compat shim. Older `SettingsView` callers pass a `days`
+/// binding; this re-routes to the Design C `WeekChipRow`. Will be removed
+/// once `BehaviorView` replaces `SettingsView`.
+struct DayPickerView: View {
+    @Binding var days: Int
+    var body: some View { WeekChipRow(selection: $days) }
 }

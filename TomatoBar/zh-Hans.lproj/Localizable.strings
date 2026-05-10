@@ -1,40 +1,85 @@
-"IntervalsView.min" = "%d 分";
-"IntervalsView.workIntervalLength.label" = "工作时间:";
-"IntervalsView.shortRestIntervalLength.label" = "小憩时间:";
-"IntervalsView.longRestIntervalLength.label" = "长休息时间:";
-"IntervalsView.longRestIntervalLength.help" = "在完成一组工作后的长休息时长";
-"IntervalsView.workIntervalsInSet.label" = "一组中工作的次数:";
-"IntervalsView.workIntervalsInSet.help" = "每组在长时间休息后的工作次数";
-"SettingsView.shortcut.label" = "快捷键";
-"SettingsView.stopAfterBreak.label" = "在休息后停止";
-"SettingsView.showTimerInMenuBar.label" = "在菜单栏中显示计时器";
-"SettingsView.launchAtLogin.label" = "登录时启动";
-"SettingsView.autoStartEnabled.label" = "自动开始";
-"SettingsView.autoStartTime.label" = "开始时间";
-"SettingsView.autoStopEnabled.label" = "自动停止";
-"SettingsView.autoStopTime.label" = "停止时间";
-"SoundsView.startSoundEnabled.label" = "开始";
-"SoundsView.startSoundName.label" = "声音";
-"SoundsView.endSoundEnabled.label" = "结束";
-"SoundsView.endSoundName.label" = "声音";
+// Popover
 "TBPopoverView.start.label" = "开始";
 "TBPopoverView.stop.label" = "停止";
 "TBPopoverView.preferences.label" = "偏好设置…";
 "TBPopoverView.about.label" = "关于";
 "TBPopoverView.quit.label" = "退出";
+
+// Preferences window
 "TBPreferencesView.window.title" = "Tiny Tomato 偏好设置";
-"TBPreferencesView.intervals.tab" = "时长";
-"TBPreferencesView.settings.tab" = "设置";
-"TBPreferencesView.sounds.tab" = "声音";
-"General" = "通用";
-"Schedule" = "时间表";
+"Configure" = "配置";
+"Insight" = "概览";
+"Today" = "今天";
+"Reset" = "重置";
+"StartSession" = "开始会话";
+"PauseSession" = "暂停会话";
+"ComingSoon" = "即将推出";
+
+// Sidebar items
+"Cadence" = "节奏";
+"Behavior" = "行为";
 "Sound" = "声音";
+"TBPreferencesView.history.title" = "历史";
+"TBPreferencesView.about.title" = "关于";
+
+// Section header titles + subtitles
+"TBPreferencesView.section.cadence.title" = "节奏";
+"TBPreferencesView.section.cadence.subtitle" = "调整专注与休息的节奏。";
+"TBPreferencesView.section.behavior.title" = "行为";
+"TBPreferencesView.section.behavior.subtitle" = "时间表、提醒与全局快捷键。";
+"TBPreferencesView.section.sound.title" = "声音";
+"TBPreferencesView.section.sound.subtitle" = "每个时段开始与结束时播放的声音。";
+"TBPreferencesView.section.history.title" = "历史";
+"TBPreferencesView.section.history.subtitle" = "你以往的专注会话。";
+"TBPreferencesView.section.about.title" = "关于";
+"TBPreferencesView.section.about.subtitle" = "版本、致谢与依赖。";
+
+// Cadence panel
+"CadenceView.cycleCaption" = "完整的一组 · %d 分钟";
+"Cadence.legend.work" = "工作";
+"Cadence.legend.short" = "小憩";
+"Cadence.legend.long" = "长休";
+"Cadence.knob.work" = "工作";
+"Cadence.knob.short" = "小憩";
+"Cadence.knob.long" = "长休";
+"Cadence.knob.sets" = "组数";
+"Cadence.unit.min" = "分";
+"Cadence.unit.sets" = "次";
+"Cadence.footer.hint" = "拖拽上方的方块以调整本组。";
+"Cadence.footer.totalToday" = "今日专注总计 · %@";
+"Cadence.footer.preview" = "预览";
+
+// Behavior panel
+"WorkingHours" = "工作时间";
+"ActiveNow" = "进行中";
+"WorkingHours.daysCount" = "%d / 7 天";
+"SettingsView.autoStartEnabled.label" = "自动开始会话";
+"Behavior.autoStart.hint" = "在开始时间自动启动";
+"SettingsView.autoStopEnabled.label" = "自动停止会话";
+"Behavior.autoStop.hint" = "工作时间结束后自动停止";
+"SettingsView.showTimerInMenuBar.label" = "在菜单栏中显示计时器";
+"SettingsView.notificationsEnabled.label" = "显示通知";
+"SettingsView.stopAfterBreak.label" = "休息后停止";
+"SettingsView.launchAtLogin.label" = "登录时启动";
+"Shortcut" = "全局快捷键";
+"Behavior.shortcut.hint" = "随时启动或停止计时器";
+"TBPreferencesView.theme.label" = "外观";
+"TBPreferencesView.theme.auto" = "自动";
+"TBPreferencesView.theme.light" = "浅色";
+"TBPreferencesView.theme.dark" = "深色";
+
+// Sound panel
+"SoundsView.startSoundEnabled.label" = "开始时";
+"SoundsView.endSoundEnabled.label" = "结束时";
+"TickDuringWork.label" = "工作时滴答";
+"TickDuringWork.help" = "在每个专注块下播放轻微的节拍声";
+"SoundsView.useCustomVolume.label" = "自定义音量";
+"Volume.custom.hint" = "覆盖系统音量";
 "Volume" = "音量";
 "Quiet" = "安静";
 "Loud" = "响亮";
-"SoundsView.useCustomVolume.label" = "自定义音量";
-"SoundsView.customVolumeLevel.label" = "音量";
-"SettingsView.notificationsEnabled.label" = "显示通知";
+
+// Notifications
 "TBTimer.onWorkStart.title" = "工作开始";
 "TBTimer.onWorkStart.body" = "保持专注！";
 "TBTimer.onRestStart.title" = "时间到";

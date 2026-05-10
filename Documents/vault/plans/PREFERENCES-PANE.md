@@ -98,3 +98,33 @@ Drop the segmented Picker, GroupBox, and child-view block entirely.
    - About + Quit still work.
    - Start/Stop button still toggles timer and closes popover.
 5. **Tests:** `xcodebuild test -scheme TomatoBar -only-testing TomatoBarTests` — existing tests pass; no new tests required (UI-only relocation, no logic changes).
+
+---
+
+## 2026-05-10 — Design C revision (Bespoke dashboard)
+
+The original Design A "native System Settings" tab look has been superseded by **Design C** (`/Users/pierreo/Downloads/handoff-design-c.md`), a 760×600 sidebar dashboard with custom palette, two-thumb working-hours band, proportional cycle bar, and grouped sound rows. Plan file: `~/.claude/plans/eventual-tumbling-twilight.md`.
+
+### Resolved decisions
+
+1. **Scope:** ship full Design C in one PR (no phasing).
+2. **Schedule model:** unify `autoStartDays` + `autoStopDays` → one `workingDays` bitmask. One-shot OR-merge migration runs in `TBTimer.init()` via `migrateWorkingDaysIfNeeded(...)`. Both `startRule` and `stopRule` now feed off `workingDays`.
+3. **Window chrome:** keep standard `NSWindow` (titled, closable, resizable). Skipped the borderless/60-px-drag-header for App Store risk reasons; Design C header lives inside the content area.
+4. **Theme:** new `@AppStorage("themeMode")` (`auto|light|dark`), independent of system appearance. Override picker sits in the Behavior section.
+
+### New persistent state on `TBTimer`
+
+- `workingDays` (Int bitmask, replaces user-facing per-rule day pickers)
+- `tickDuringWork` (Bool — Sound tab metronome row)
+- `themeModeRaw` (String, decoded via `TBTheme`)
+
+### Reusable controls (inlined into `App.swift` to avoid pbxproj edits)
+
+`TBTheme`, `TBPalette` (dark + light), `TBPaletteKey` env, `CToggle`, `CKnob`, `CKey`, `CSidebarItem`, sidebar `TBPrefSection` enum, `TBPreferencesView` sidebar layout, `MainHeader`, `PlaceholderPanel`, `TodaySidebarWidget`, `BrandChip`.
+
+### Out-of-scope follow-ups
+
+- Bundling Space Grotesk + JetBrains Mono `.ttf` files (requires pbxproj edit).
+- Real History panel.
+- Functional cycle-bar drag-to-resize (currently knobs only).
+- Custom-chrome borderless window if App Store posture relaxes.
