@@ -2,40 +2,17 @@ import KeyboardShortcuts
 import SwiftState
 import SwiftUI
 
-/// A pure value type that decides whether a scheduled action (auto-start or
-/// auto-stop) should fire "now". Kept free of `TBTimer` state so the same
-/// rule type can power both schedules and be reasoned about in isolation.
-struct TBScheduleRule {
-    let enabled: Bool
-    /// Scheduled time-of-day expressed as minutes since midnight (0–1439).
-    let minutesSinceMidnight: Int
-    /// Bitmask of allowed weekdays. Bit 0 = Sunday … bit 6 = Saturday,
-    /// matching `Calendar.weekday - 1`.
-    let daysBitmask: Int
 
-    /// Returns true when `now` falls on an allowed weekday and the
-    /// scheduled time-of-day has been reached. The caller is responsible
-    /// for once-per-day deduplication and for any state-based guards
-    /// (e.g. "only start if the timer is idle").
-    func shouldFire(now: Date, calendar: Calendar = .current) -> Bool {
-        guard enabled else { return false }
-        let weekday = calendar.component(.weekday, from: now)
-        let dayBit = 1 << (weekday - 1)
-        guard daysBitmask & dayBit != 0 else { return false }
-        let currentMinutes = calendar.component(.hour, from: now) * 60
-            + calendar.component(.minute, from: now)
-        return currentMinutes >= minutesSinceMidnight
-    }
-}
 
 class TBTimer: ObservableObject {
     static let shared = TBTimer()
 
     @AppStorage("stopAfterBreak") var stopAfterBreak = false
     @AppStorage("showTimerInMenuBar") var showTimerInMenuBar = true
-    @AppStorage("workIntervalLength") var workIntervalLength = 25
-    @AppStorage("shortRestIntervalLength") var shortRestIntervalLength = 5
-    @AppStorage("longRestIntervalLength") var longRestIntervalLength = 15
+    
+    var schedules: [TBSchedule] = []
+    var activeSchedule: TBSchedule?
+    
     @AppStorage("workIntervalsInSet") var workIntervalsInSet = 4
     // This preference is "hidden"
     @AppStorage("overrunTimeLimit") var overrunTimeLimit = -90.0
@@ -321,7 +298,7 @@ class TBTimer: ObservableObject {
             body: NSLocalizedString("TBTimer.onWorkStart.body", comment: "Work started body"),
             category: .workStarted
         )
-        startTimer(seconds: workIntervalLength * 60)
+        startTimer(seconds: (activeSchedule?.workIntervalLength ?? 25) * 60)
     }
 
     private func onWorkFinish(context _: TBStateMachine.Context) {
@@ -331,11 +308,11 @@ class TBTimer: ObservableObject {
 
     private func onRestStart(context _: TBStateMachine.Context) {
         var body = NSLocalizedString("TBTimer.onRestStart.short.body", comment: "Short break body")
-        var length = shortRestIntervalLength
+        var length = activeSchedule?.shortRestIntervalLength ?? 5
         var imgName = NSImage.Name.shortRest
         if consecutiveWorkIntervals >= workIntervalsInSet {
             body = NSLocalizedString("TBTimer.onRestStart.long.body", comment: "Long break body")
-            length = longRestIntervalLength
+            length = activeSchedule?.longRestIntervalLength ?? 30
             imgName = .longRest
             consecutiveWorkIntervals = 0
         }
@@ -345,7 +322,7 @@ class TBTimer: ObservableObject {
             category: .restStarted
         )
         TBStatusItem.shared.setIcon(name: imgName)
-        startTimer(seconds: length * 60)
+        startTimer(seconds: (length) * 60)
     }
 
     private func onRestFinish(context ctx: TBStateMachine.Context) {

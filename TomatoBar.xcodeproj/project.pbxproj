@@ -23,6 +23,8 @@
 		0C9F9B442F9B7EE500A95EB1 /* SoundsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C9F9B432F9B7EE500A95EB1 /* SoundsView.swift */; };
 		0C9F9B462F9B7EF200A95EB1 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C9F9B452F9B7EF200A95EB1 /* SettingsView.swift */; };
 		0C9F9B482F9B7EFF00A95EB1 /* DayPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C9F9B472F9B7EFF00A95EB1 /* DayPickerView.swift */; };
+		0CAFCEE52FB0982A00709630 /* Schedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CAFCEE42FB0982A00709630 /* Schedule.swift */; };
+		0CEF7CED2FB09E2700AE93BF /* TBScheduleRule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CEF7CEC2FB09E2700AE93BF /* TBScheduleRule.swift */; };
 		8A21B78C27EE31A20009E5DB /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A21B78B27EE31A20009E5DB /* App.swift */; };
 		8A21B78E27EE31A20009E5DB /* IntervalsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A21B78D27EE31A20009E5DB /* IntervalsView.swift */; };
 		8A21B79027EE31A30009E5DB /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8A21B78F27EE31A30009E5DB /* Assets.xcassets */; };
@@ -63,6 +65,8 @@
 		0C9F9B432F9B7EE500A95EB1 /* SoundsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundsView.swift; sourceTree = "<group>"; };
 		0C9F9B452F9B7EF200A95EB1 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		0C9F9B472F9B7EFF00A95EB1 /* DayPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayPickerView.swift; sourceTree = "<group>"; };
+		0CAFCEE42FB0982A00709630 /* Schedule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Schedule.swift; sourceTree = "<group>"; };
+		0CEF7CEC2FB09E2700AE93BF /* TBScheduleRule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TBScheduleRule.swift; sourceTree = "<group>"; };
 		4CC11A472B6A28500012E8EC /* ko */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ko; path = ko.lproj/Localizable.strings; sourceTree = "<group>"; };
 		8A21B78827EE31A20009E5DB /* TomatoBar.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TomatoBar.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		8A21B78B27EE31A20009E5DB /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
@@ -115,6 +119,8 @@
 			isa = PBXGroup;
 			children = (
 				8A9F701827EE3DAF0012A1EC /* Timer.swift */,
+				0CAFCEE42FB0982A00709630 /* Schedule.swift */,
+				0CEF7CEC2FB09E2700AE93BF /* TBScheduleRule.swift */,
 			);
 			path = Core;
 			sourceTree = "<group>";
@@ -382,6 +388,8 @@
 				0C9F9B422F9B7ED700A95EB1 /* TBPopoverView.swift in Sources */,
 				8A21B78E27EE31A20009E5DB /* IntervalsView.swift in Sources */,
 				8A9F701927EE3DAF0012A1EC /* Timer.swift in Sources */,
+				0CEF7CED2FB09E2700AE93BF /* TBScheduleRule.swift in Sources */,
+				0CAFCEE52FB0982A00709630 /* Schedule.swift in Sources */,
 				0C9F9B462F9B7EF200A95EB1 /* SettingsView.swift in Sources */,
 				8A21B78C27EE31A20009E5DB /* App.swift in Sources */,
 				8AA5B3F22812A74600BE1A6C /* Notifications.swift in Sources */,
@@ -594,7 +602,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = 7X2XV24BPN;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -608,8 +616,8 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = 13.5;
-				MARKETING_VERSION = 1.1;
+				MACOSX_DEPLOYMENT_TARGET = 14.6;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.ploutonconsulting.veridian;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -631,7 +639,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = 7X2XV24BPN;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -645,8 +653,8 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = 13.5;
-				MARKETING_VERSION = 1.1;
+				MACOSX_DEPLOYMENT_TARGET = 14.6;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.ploutonconsulting.veridian;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
