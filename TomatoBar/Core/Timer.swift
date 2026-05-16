@@ -1,4 +1,5 @@
 import KeyboardShortcuts
+import SwiftData
 import SwiftState
 import SwiftUI
 
@@ -9,9 +10,48 @@ class TBTimer: ObservableObject {
 
     @AppStorage("stopAfterBreak") var stopAfterBreak = false
     @AppStorage("showTimerInMenuBar") var showTimerInMenuBar = true
-    
-    var schedules: [TBSchedule] = []
-    var activeSchedule: TBSchedule?
+
+    @Published var schedules: [TBSchedule] = []
+    @Published var activeSchedule: TBSchedule?
+    var modelContext: ModelContext?
+
+    /// Proxy to the active schedule's work interval length, with a sensible
+    /// fallback when no schedule is loaded yet. Writes clamp and persist.
+    var workIntervalLength: Int {
+        get { activeSchedule?.workIntervalLength ?? 25 }
+        set { writeLength(\.workIntervalLength, newValue) }
+    }
+
+    /// Proxy to the active schedule's short-rest length.
+    var shortRestIntervalLength: Int {
+        get { activeSchedule?.shortRestIntervalLength ?? 5 }
+        set { writeLength(\.shortRestIntervalLength, newValue) }
+    }
+
+    /// Proxy to the active schedule's long-rest length.
+    var longRestIntervalLength: Int {
+        get { activeSchedule?.longRestIntervalLength ?? 30 }
+        set { writeLength(\.longRestIntervalLength, newValue) }
+    }
+
+    private func writeLength(_ keyPath: ReferenceWritableKeyPath<TBSchedule, Int>, _ value: Int) {
+        guard let schedule = activeSchedule else { return }
+        objectWillChange.send()
+        schedule[keyPath: keyPath] = max(TBSchedule.minimumLength, value)
+        try? modelContext?.save()
+    }
+
+    /// SwiftUI Binding<Int> facades for `CKnob` and any other control that
+    /// needs a two-way binding to a schedule length.
+    var workIntervalLengthBinding: Binding<Int> {
+        Binding(get: { self.workIntervalLength }, set: { self.workIntervalLength = $0 })
+    }
+    var shortRestIntervalLengthBinding: Binding<Int> {
+        Binding(get: { self.shortRestIntervalLength }, set: { self.shortRestIntervalLength = $0 })
+    }
+    var longRestIntervalLengthBinding: Binding<Int> {
+        Binding(get: { self.longRestIntervalLength }, set: { self.longRestIntervalLength = $0 })
+    }
     
     @AppStorage("workIntervalsInSet") var workIntervalsInSet = 4
     // This preference is "hidden"

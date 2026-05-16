@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 import LaunchAtLogin
 
@@ -206,7 +207,7 @@ private struct Sidebar: View {
 
             sectionHeader("Configure")
             CSidebarItem(section: .cadence, selection: $selection,
-                         badge: "\(timer.workIntervalLength)/\(timer.shortRestIntervalLength)")
+                         badge: "\(timer.activeSchedule?.workIntervalLength ?? 25)/\(timer.activeSchedule?.shortRestIntervalLength ?? 5)")
             CSidebarItem(section: .behavior, selection: $selection)
             CSidebarItem(section: .sound, selection: $selection)
 
@@ -564,7 +565,27 @@ struct TBApp: App {
 
     init() {
         TBStatusItem.shared = appDelegate
+        Self.bootstrapSchedules()
         logger.append(event: TBLogEventAppStart())
+    }
+
+    /// Loads the SwiftData store, seeds bundled presets on first launch, and
+    /// hands the resulting context + active preset to `TBTimer.shared`.
+    private static func bootstrapSchedules() {
+        do {
+            let container = try ModelContainer(for: TBSchedule.self)
+            let context = ModelContext(container)
+            try TBSchedule.seedDefaultsIfNeeded(in: context)
+            let descriptor = FetchDescriptor<TBSchedule>(
+                sortBy: [SortDescriptor(\.name)]
+            )
+            let schedules = (try? context.fetch(descriptor)) ?? []
+            TBTimer.shared.modelContext = context
+            TBTimer.shared.schedules = schedules
+            TBTimer.shared.activeSchedule = schedules.first
+        } catch {
+            print("TBSchedule bootstrap failed: \(error)")
+        }
     }
 
     var body: some Scene {

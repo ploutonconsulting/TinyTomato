@@ -108,17 +108,17 @@ struct CadenceView: View {
     private var knobRow: some View {
         HStack(spacing: 8) {
             CKnob(titleKey: "Cadence.knob.work",
-                  value: $timer.workIntervalLength,
+                  value: timer.workIntervalLengthBinding,
                   unitKey: "Cadence.unit.min",
                   accent: palette.tomato,
                   range: 1 ... 90)
             CKnob(titleKey: "Cadence.knob.short",
-                  value: $timer.shortRestIntervalLength,
+                  value: timer.shortRestIntervalLengthBinding,
                   unitKey: "Cadence.unit.min",
                   accent: palette.cycleShortFill,
                   range: 1 ... 90)
             CKnob(titleKey: "Cadence.knob.long",
-                  value: $timer.longRestIntervalLength,
+                  value: timer.longRestIntervalLengthBinding,
                   unitKey: "Cadence.unit.min",
                   accent: palette.green,
                   range: 1 ... 90)

@@ -12,7 +12,12 @@ import SwiftData
 /// Stored via SwiftData so users can switch between named presets.
 @Model
 final class TBSchedule {
+    /// Minimum allowed length in minutes for any interval.
+    /// Guards downstream timer math from zero / negative durations.
+    static let minimumLength = 1
+
     /// User-facing preset label (e.g. "Classic 25/5/15").
+    @Attribute(.unique)
     var name: String
 
     /// Focus block length in minutes.
@@ -21,14 +26,52 @@ final class TBSchedule {
     var shortRestIntervalLength: Int
     /// Long rest length in minutes — used after a completed set.
     var longRestIntervalLength: Int
+    /// Resume work automatically after a short rest finishes.
+    var resumeAfterShortRest: Bool = true
+    /// Resume work automatically after a long rest finishes.
+    var resumeAfterLongRest: Bool = true
 
-    init(name: String,
-         workIntervalLength: Int,
-         shortRestIntervalLength: Int,
-         longRestIntervalLength: Int) {
-        self.name = name
-        self.workIntervalLength = workIntervalLength
-        self.shortRestIntervalLength = shortRestIntervalLength
-        self.longRestIntervalLength = longRestIntervalLength
+    /// Builds a preset. Non-positive lengths are clamped to `minimumLength`
+    /// so downstream timer math never sees zero or negative durations.
+    init(lengths: Lengths) {
+        self.name = lengths.name
+        self.workIntervalLength = max(Self.minimumLength, lengths.work)
+        self.shortRestIntervalLength = max(Self.minimumLength, lengths.shortRest)
+        self.longRestIntervalLength = max(Self.minimumLength, lengths.longRest)
+        self.resumeAfterShortRest = lengths.resumeAfterShortRest
+        self.resumeAfterLongRest = lengths.resumeAfterLongRest
+    }
+}
+
+extension TBSchedule {
+    /// Named DTO for constructing a `TBSchedule`. Replaces a positional
+    /// init where `shortRest` / `longRest` Ints were swap-prone.
+    struct Lengths {
+        let name: String
+        let work: Int
+        let shortRest: Int
+        let longRest: Int
+        var resumeAfterShortRest: Bool = true
+        var resumeAfterLongRest: Bool = true
+    }
+
+    /// Bundled presets seeded on first launch.
+    static var bundledDefaults: [Lengths] {
+        [
+            Lengths(name: "Classic 25/5/15", work: 25, shortRest: 5, longRest: 15),
+            Lengths(name: "Short 15/3/10", work: 15, shortRest: 3, longRest: 10),
+            Lengths(name: "Long 50/10/20", work: 50, shortRest: 10, longRest: 20)
+        ]
+    }
+
+    /// Inserts bundled defaults if the store has no presets yet.
+    /// Idempotent — safe to call on every launch.
+    static func seedDefaultsIfNeeded(in context: ModelContext) throws {
+        let descriptor = FetchDescriptor<TBSchedule>()
+        let existing = try context.fetchCount(descriptor)
+        guard existing == 0 else { return }
+        for spec in bundledDefaults {
+            context.insert(TBSchedule(lengths: spec))
+        }
     }
 }
