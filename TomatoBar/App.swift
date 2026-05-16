@@ -189,6 +189,9 @@ struct TBPreferencesView: View {
         .preferredColorScheme(theme.preferredScheme)
         .environment(\.tbPalette, palette)
         .foregroundColor(palette.text)
+        .onReceive(NotificationCenter.default.publisher(for: .tbPrefsJumpToCadence)) { _ in
+            selection = .cadence
+        }
     }
 }
 
@@ -263,7 +266,7 @@ private struct BrandChip: View {
 private struct CSidebarItem: View {
     let section: TBPrefSection
     @Binding var selection: TBPrefSection
-    var badge: String? = nil
+    var badge: String?
     @Environment(\.tbPalette) private var palette
 
     private var isActive: Bool { selection == section }
@@ -446,7 +449,7 @@ private struct PlaceholderPanel: View {
 /// rows like "On end" can render in green while the rest stay tomato.
 struct CToggle: View {
     @Binding var isOn: Bool
-    var accent: Color? = nil
+    var accent: Color?
     @Environment(\.tbPalette) private var palette
 
     var body: some View {
@@ -569,28 +572,71 @@ struct TBApp: App {
         logger.append(event: TBLogEventAppStart())
     }
 
-    /// Loads the SwiftData store, seeds bundled presets on first launch, and
-    /// hands the resulting context + active preset to `TBTimer.shared`.
+    /// Loads the SwiftData store, seeds bundled presets on first launch,
+    /// migrates the legacy global `workIntervalsInSet` onto every seeded
+    /// schedule, and hands the resulting context + default preset to
+    /// `TBTimer.shared`. Active is always forced to default at launch
+    /// (decision #2 in the schedules plan).
     private static func bootstrapSchedules() {
         do {
             let container = try ModelContainer(for: TBSchedule.self)
             let context = ModelContext(container)
             try TBSchedule.seedDefaultsIfNeeded(in: context)
-            let descriptor = FetchDescriptor<TBSchedule>(
-                sortBy: [SortDescriptor(\.name)]
-            )
-            let schedules = (try? context.fetch(descriptor)) ?? []
+            try migrateLegacyWorkIntervalsInSet(in: context)
             TBTimer.shared.modelContext = context
-            TBTimer.shared.schedules = schedules
-            TBTimer.shared.activeSchedule = schedules.first
+            TBTimer.shared.refreshSchedules()
+            resolveDefaultScheduleName()
+            TBTimer.shared.activeScheduleName = TBTimer.shared.defaultScheduleName
         } catch {
             print("TBSchedule bootstrap failed: \(error)")
+        }
+    }
+
+    /// One-shot migration: read the old global `@AppStorage("workIntervalsInSet")`
+    /// from `UserDefaults`, stamp it onto every seeded schedule that is
+    /// still at the factory default of 4, then remove the legacy key so
+    /// subsequent launches treat the field as schedule-owned.
+    private static func migrateLegacyWorkIntervalsInSet(in context: ModelContext) throws {
+        let key = "workIntervalsInSet"
+        let defaults = UserDefaults.standard
+        guard defaults.object(forKey: key) != nil else { return }
+        let legacy = defaults.integer(forKey: key)
+        defaults.removeObject(forKey: key)
+        guard legacy >= 1, legacy != 4 else { return }
+        let schedules = try context.fetch(FetchDescriptor<TBSchedule>())
+        for schedule in schedules where schedule.workIntervalsInSet == 4 {
+            schedule.workIntervalsInSet = legacy
+        }
+        try context.save()
+    }
+
+    /// Picks a default schedule on first launch (or after a wipe). Prefers
+    /// the canonical "Classic 25/5/15"; falls back to the first available
+    /// preset. Subsequent launches with a user-chosen default are no-ops.
+    private static func resolveDefaultScheduleName() {
+        let timer = TBTimer.shared
+        let names = timer.schedules.map(\.name)
+        if !timer.defaultScheduleName.isEmpty, names.contains(timer.defaultScheduleName) {
+            return
+        }
+        if names.contains(TBSchedule.startingDefaultName) {
+            timer.defaultScheduleName = TBSchedule.startingDefaultName
+        } else if let first = names.first {
+            timer.defaultScheduleName = first
         }
     }
 
     var body: some Scene {
         Settings {}
     }
+}
+
+extension Notification.Name {
+    /// Posted by BehaviorView's "Change" link to ask the Preferences root
+    /// to switch the sidebar selection to Cadence. Decoupled via
+    /// notification so BehaviorView does not need a binding to sidebar
+    /// selection state.
+    static let tbPrefsJumpToCadence = Notification.Name("tbPrefsJumpToCadence")
 }
 
 class TBStatusItem: NSObject, NSApplicationDelegate {

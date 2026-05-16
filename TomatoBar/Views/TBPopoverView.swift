@@ -14,29 +14,66 @@ struct TBPopoverView: View {
     private var startLabel = NSLocalizedString("TBPopoverView.start.label", comment: "Start label")
     private var stopLabel = NSLocalizedString("TBPopoverView.stop.label", comment: "Stop label")
 
+    /// Display string used inside the schedule dropdown — preset name plus
+    /// its monospaced `work/short/long` cadence so the popover doubles as a
+    /// quick at-a-glance recap.
+    private func scheduleLabel(_ schedule: TBSchedule) -> String {
+        "\(schedule.name) — \(schedule.workIntervalLength)/\(schedule.shortRestIntervalLength)/\(schedule.longRestIntervalLength)"
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Button {
-                timer.startStop()
-                TBStatusItem.shared.closePopover(nil)
-            } label: {
-                Text(timer.timer != nil ?
-                     (buttonHovered ? stopLabel : timer.timeLeftString) :
-                        startLabel)
-                    /*
-                      When appearance is set to "Dark" and accent color is set to "Graphite"
-                      "defaultAction" button label's color is set to the same color as the
-                      button, making the button look blank. #24
-                     */
-                    .foregroundColor(Color.white)
-                    .font(.system(.body).monospacedDigit())
-                    .frame(maxWidth: .infinity)
+            HStack(spacing: 6) {
+                Button {
+                    timer.startStop()
+                    TBStatusItem.shared.closePopover(nil)
+                } label: {
+                    Text(timer.timer != nil ?
+                         (buttonHovered ? stopLabel : timer.timeLeftString) :
+                            startLabel)
+                        /*
+                          When appearance is set to "Dark" and accent color is set to "Graphite"
+                          "defaultAction" button label's color is set to the same color as the
+                          button, making the button look blank. #24
+                         */
+                        .foregroundColor(Color.white)
+                        .font(.system(.body).monospacedDigit())
+                        .frame(maxWidth: .infinity)
+                }
+                .onHover { over in
+                    buttonHovered = over
+                }
+                .controlSize(.large)
+                .keyboardShortcut(.defaultAction)
+
+                Menu {
+                    ForEach(timer.schedules, id: \.persistentModelID) { schedule in
+                        Button {
+                            timer.setActiveByName(schedule.name)
+                        } label: {
+                            if schedule.name == timer.activeScheduleName {
+                                Label(scheduleLabel(schedule), systemImage: "checkmark")
+                            } else {
+                                Text(scheduleLabel(schedule))
+                            }
+                        }
+                    }
+                    if !timer.schedules.isEmpty {
+                        Divider()
+                    }
+                    Button(NSLocalizedString("TBPopoverView.schedule.manage",
+                                             comment: "Manage schedules menu item")) {
+                        TBStatusItem.shared.closePopover(nil)
+                        TBStatusItem.shared.showPreferences()
+                    }
+                } label: {
+                    Image(systemName: "chevron.down")
+                }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .controlSize(.large)
             }
-            .onHover { over in
-                buttonHovered = over
-            }
-            .controlSize(.large)
-            .keyboardShortcut(.defaultAction)
 
             Group {
                 Button {

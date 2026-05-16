@@ -63,6 +63,7 @@ struct BehaviorView: View {
                 .font(.system(size: 11, design: .monospaced))
                 .foregroundColor(palette.dim)
             }
+            defaultScheduleCaption
         }
         .padding(14)
         .background(
@@ -75,6 +76,30 @@ struct BehaviorView: View {
 
     private var activeDayCount: Int {
         (0 ..< 7).reduce(0) { $0 + ((timer.workingDays >> $1) & 1) }
+    }
+
+    /// Read-only line stating which preset auto-start fires with, plus a
+    /// "Change" button that posts `.tbPrefsJumpToCadence` so the
+    /// Preferences sidebar can swap to the Cadence tab. Decoupled via
+    /// notification — see plan decision #9.
+    private var defaultScheduleCaption: some View {
+        HStack(spacing: 6) {
+            Text(String.localizedStringWithFormat(
+                NSLocalizedString("Behavior.defaultSchedule.caption", comment: ""),
+                timer.defaultSchedule?.name ?? "—"
+            ))
+            .font(.system(size: 10))
+            .foregroundColor(palette.dim)
+            Spacer()
+            Button {
+                NotificationCenter.default.post(name: .tbPrefsJumpToCadence, object: nil)
+            } label: {
+                Text(NSLocalizedString("Behavior.defaultSchedule.change", comment: ""))
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundColor(palette.tomato)
+            }
+            .buttonStyle(.plain)
+        }
     }
 
     private func timeLabel(_ minutes: Int) -> String {

@@ -79,6 +79,31 @@
 "Quiet" = "조용히";
 "Loud" = "크게";
 
+// Cadence — schedules
+"Cadence.schedule.new" = "새 프리셋";
+"Cadence.schedule.rename" = "이름 변경";
+"Cadence.schedule.duplicate" = "복제";
+"Cadence.schedule.delete" = "삭제";
+"Cadence.schedule.setDefault" = "기본값으로 설정";
+"Cadence.schedule.defaultToggle" = "자동 시작 기본값";
+"Cadence.schedule.defaultToggle.hint" = "자동 시작 세션이 이 프리셋을 사용합니다";
+"Cadence.schedule.defaultBadge" = "이 프리셋이 자동 시작 기본값입니다";
+"Cadence.schedule.namePlaceholder" = "프리셋 이름";
+"Cadence.schedule.overwriteConfirm.title" = "'%@' 덮어쓰시겠습니까?";
+"Cadence.schedule.overwriteConfirm.body" = "동일한 이름의 프리셋이 이미 존재합니다. 현재 값으로 덮어쓰시겠습니까?";
+"Cadence.schedule.overwriteConfirm.confirm" = "덮어쓰기";
+
+// Popover — schedule picker
+"TBPopoverView.schedule.manage" = "스케줄 관리…";
+
+// Behavior — default schedule
+"Behavior.defaultSchedule.caption" = "자동 시작 시 사용: %@";
+"Behavior.defaultSchedule.change" = "변경";
+
+// Generic
+"Cancel" = "취소";
+"Save" = "저장";
+
 // Notifications
 "TBTimer.onWorkStart.title" = "작업 시작";
 "TBTimer.onWorkStart.body" = "집중하세요!";

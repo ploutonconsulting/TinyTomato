@@ -79,6 +79,31 @@
 "Quiet" = "Quiet";
 "Loud" = "Loud";
 
+// Cadence — schedules
+"Cadence.schedule.new" = "New preset";
+"Cadence.schedule.rename" = "Rename";
+"Cadence.schedule.duplicate" = "Duplicate";
+"Cadence.schedule.delete" = "Delete";
+"Cadence.schedule.setDefault" = "Set as default";
+"Cadence.schedule.defaultToggle" = "Default for auto-start";
+"Cadence.schedule.defaultToggle.hint" = "Auto-start sessions will use this preset";
+"Cadence.schedule.defaultBadge" = "This preset is the auto-start default";
+"Cadence.schedule.namePlaceholder" = "Preset name";
+"Cadence.schedule.overwriteConfirm.title" = "Overwrite '%@'?";
+"Cadence.schedule.overwriteConfirm.body" = "A preset with that name already exists. Overwrite it with the current values?";
+"Cadence.schedule.overwriteConfirm.confirm" = "Overwrite";
+
+// Popover — schedule picker
+"TBPopoverView.schedule.manage" = "Manage schedules…";
+
+// Behavior — default schedule
+"Behavior.defaultSchedule.caption" = "Auto-starts with: %@";
+"Behavior.defaultSchedule.change" = "Change";
+
+// Generic
+"Cancel" = "Cancel";
+"Save" = "Save";
+
 // Notifications
 "TBTimer.onWorkStart.title" = "Work started";
 "TBTimer.onWorkStart.body" = "Stay focused!";

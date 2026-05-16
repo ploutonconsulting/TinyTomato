@@ -3,46 +3,91 @@ import SwiftData
 import SwiftState
 import SwiftUI
 
-
-
 class TBTimer: ObservableObject {
     static let shared = TBTimer()
 
     @AppStorage("stopAfterBreak") var stopAfterBreak = false
     @AppStorage("showTimerInMenuBar") var showTimerInMenuBar = true
 
+    /// Name of the preset the popover / Cadence picker treats as currently
+    /// active. Defaults empty; `bootstrapSchedules()` forces it to
+    /// `defaultScheduleName` on every launch so a previous session's pick
+    /// doesn't survive a relaunch.
+    @AppStorage("activeScheduleName") var activeScheduleName = ""
+
+    /// Name of the preset that drives auto-start and that the popover falls
+    /// back to when the active preset is deleted.
+    @AppStorage("defaultScheduleName") var defaultScheduleName = ""
+
+    /// Schedules currently loaded from SwiftData, sorted by name.
     @Published var schedules: [TBSchedule] = []
-    @Published var activeSchedule: TBSchedule?
     var modelContext: ModelContext?
+
+    /// In-memory pointer to the preset that the in-flight timer was started
+    /// against. Captured in `onWorkStart`/`onRestStart`, cleared in
+    /// `onIdleStart`. Forward-compat for pause/resume — see plan doc. Lets
+    /// the user switch the active preset mid-session via the popover without
+    /// mutating the current run's lengths.
+    private var runningScheduleName: String?
+
+    /// The schedule the user has currently selected for manual starts.
+    /// Computed from `activeScheduleName`; falls back to the first available
+    /// preset so reads never crash when bootstrap is mid-flight.
+    var activeSchedule: TBSchedule? {
+        schedules.first { $0.name == activeScheduleName } ?? schedules.first
+    }
+
+    /// The schedule auto-start should fire with. Falls back to active when
+    /// the persisted default name doesn't resolve.
+    var defaultSchedule: TBSchedule? {
+        schedules.first { $0.name == defaultScheduleName } ?? activeSchedule
+    }
+
+    /// The schedule the in-flight timer belongs to. Preferred over
+    /// `activeSchedule` inside timer-path reads so popover schedule switches
+    /// mid-session do not change the running cycle's lengths.
+    var runningSchedule: TBSchedule? {
+        guard let name = runningScheduleName else { return activeSchedule }
+        return schedules.first { $0.name == name } ?? activeSchedule
+    }
 
     /// Proxy to the active schedule's work interval length, with a sensible
     /// fallback when no schedule is loaded yet. Writes clamp and persist.
     var workIntervalLength: Int {
         get { activeSchedule?.workIntervalLength ?? 25 }
-        set { writeLength(\.workIntervalLength, newValue) }
+        set { writeIntField(\.workIntervalLength, value: newValue, min: TBSchedule.minimumLength) }
     }
 
     /// Proxy to the active schedule's short-rest length.
     var shortRestIntervalLength: Int {
         get { activeSchedule?.shortRestIntervalLength ?? 5 }
-        set { writeLength(\.shortRestIntervalLength, newValue) }
+        set { writeIntField(\.shortRestIntervalLength, value: newValue, min: TBSchedule.minimumLength) }
     }
 
     /// Proxy to the active schedule's long-rest length.
     var longRestIntervalLength: Int {
         get { activeSchedule?.longRestIntervalLength ?? 30 }
-        set { writeLength(\.longRestIntervalLength, newValue) }
+        set { writeIntField(\.longRestIntervalLength, value: newValue, min: TBSchedule.minimumLength) }
     }
 
-    private func writeLength(_ keyPath: ReferenceWritableKeyPath<TBSchedule, Int>, _ value: Int) {
+    /// Proxy to the active schedule's sets-per-cycle count. Replaces the
+    /// legacy global `@AppStorage("workIntervalsInSet")` — bootstrap
+    /// migrates the old value onto every seeded schedule.
+    var workIntervalsInSet: Int {
+        get { activeSchedule?.workIntervalsInSet ?? 4 }
+        set { writeIntField(\.workIntervalsInSet, value: newValue, min: 1) }
+    }
+
+    private func writeIntField(_ keyPath: ReferenceWritableKeyPath<TBSchedule, Int>,
+                               value: Int, min minimum: Int) {
         guard let schedule = activeSchedule else { return }
         objectWillChange.send()
-        schedule[keyPath: keyPath] = max(TBSchedule.minimumLength, value)
+        schedule[keyPath: keyPath] = max(minimum, value)
         try? modelContext?.save()
     }
 
     /// SwiftUI Binding<Int> facades for `CKnob` and any other control that
-    /// needs a two-way binding to a schedule length.
+    /// needs a two-way binding to an active-schedule field.
     var workIntervalLengthBinding: Binding<Int> {
         Binding(get: { self.workIntervalLength }, set: { self.workIntervalLength = $0 })
     }
@@ -52,8 +97,10 @@ class TBTimer: ObservableObject {
     var longRestIntervalLengthBinding: Binding<Int> {
         Binding(get: { self.longRestIntervalLength }, set: { self.longRestIntervalLength = $0 })
     }
-    
-    @AppStorage("workIntervalsInSet") var workIntervalsInSet = 4
+    var workIntervalsInSetBinding: Binding<Int> {
+        Binding(get: { self.workIntervalsInSet }, set: { self.workIntervalsInSet = $0 })
+    }
+
     // This preference is "hidden"
     @AppStorage("overrunTimeLimit") var overrunTimeLimit = -90.0
     @AppStorage("autoStartEnabled") var autoStartEnabled = false
@@ -331,6 +378,7 @@ class TBTimer: ObservableObject {
     }
 
     private func onWorkStart(context _: TBStateMachine.Context) {
+        captureRunningSchedule()
         TBStatusItem.shared.setIcon(name: .work)
         player.playStart()
         notificationCenter.send(
@@ -338,7 +386,7 @@ class TBTimer: ObservableObject {
             body: NSLocalizedString("TBTimer.onWorkStart.body", comment: "Work started body"),
             category: .workStarted
         )
-        startTimer(seconds: (activeSchedule?.workIntervalLength ?? 25) * 60)
+        startTimer(seconds: (runningSchedule?.workIntervalLength ?? 25) * 60)
     }
 
     private func onWorkFinish(context _: TBStateMachine.Context) {
@@ -347,12 +395,14 @@ class TBTimer: ObservableObject {
     }
 
     private func onRestStart(context _: TBStateMachine.Context) {
+        captureRunningSchedule()
         var body = NSLocalizedString("TBTimer.onRestStart.short.body", comment: "Short break body")
-        var length = activeSchedule?.shortRestIntervalLength ?? 5
+        var length = runningSchedule?.shortRestIntervalLength ?? 5
         var imgName = NSImage.Name.shortRest
-        if consecutiveWorkIntervals >= workIntervalsInSet {
+        let setsTarget = runningSchedule?.workIntervalsInSet ?? 4
+        if consecutiveWorkIntervals >= setsTarget {
             body = NSLocalizedString("TBTimer.onRestStart.long.body", comment: "Long break body")
-            length = activeSchedule?.longRestIntervalLength ?? 30
+            length = runningSchedule?.longRestIntervalLength ?? 30
             imgName = .longRest
             consecutiveWorkIntervals = 0
         }
@@ -363,6 +413,14 @@ class TBTimer: ObservableObject {
         )
         TBStatusItem.shared.setIcon(name: imgName)
         startTimer(seconds: (length) * 60)
+    }
+
+    /// Pins the in-flight cycle to whichever schedule was active at start
+    /// time so popover switches mid-session don't change running lengths.
+    private func captureRunningSchedule() {
+        if runningScheduleName == nil {
+            runningScheduleName = activeScheduleName
+        }
     }
 
     private func onRestFinish(context ctx: TBStateMachine.Context) {
@@ -380,6 +438,7 @@ class TBTimer: ObservableObject {
         stopTimer()
         TBStatusItem.shared.setIcon(name: .idle)
         consecutiveWorkIntervals = 0
+        runningScheduleName = nil
     }
 
     /// Configures a repeating timer that checks every 30 seconds
@@ -402,6 +461,9 @@ class TBTimer: ObservableObject {
            stateMachine.state == .idle,
            startRule.shouldFire(now: now, calendar: calendar) {
             lastAutoStartDate = now
+            if let defaultName = defaultSchedule?.name, !defaultName.isEmpty {
+                setActiveByName(defaultName)
+            }
             startStop()
         }
 
@@ -420,5 +482,152 @@ class TBTimer: ObservableObject {
     private func isSameDayAsNow(_ date: Date?, calendar: Calendar, now: Date) -> Bool {
         guard let date else { return false }
         return calendar.isDate(date, inSameDayAs: now)
+    }
+}
+
+// MARK: - Schedule CRUD
+
+extension TBTimer {
+    /// Result of an attempted insert. `.conflict(existing:)` lets the UI
+    /// prompt the user to overwrite the matching row instead of just
+    /// failing silently.
+    enum AddOutcome { case inserted(TBSchedule), conflict(existing: TBSchedule), invalid }
+
+    /// Result of an attempted rename of the currently-active schedule.
+    enum RenameOutcome { case success, conflict(existing: TBSchedule), invalid }
+
+    /// Switches the popover / Cadence picker selection to `name` if it
+    /// resolves to a real preset. No-op otherwise so callers can pipe
+    /// possibly-stale strings without an extra guard.
+    func setActiveByName(_ name: String) {
+        guard schedules.contains(where: { $0.name == name }) else { return }
+        objectWillChange.send()
+        activeScheduleName = name
+    }
+
+    /// Sets the auto-start default. Guarded by membership check so a stale
+    /// name from a deleted preset cannot become the new default.
+    func setDefaultByName(_ name: String) {
+        guard schedules.contains(where: { $0.name == name }) else { return }
+        objectWillChange.send()
+        defaultScheduleName = name
+    }
+
+    /// Inserts a new preset. Returns `.conflict(existing:)` so the UI can
+    /// offer an overwrite confirmation instead of silently failing.
+    @discardableResult
+    func addSchedule(lengths: TBSchedule.Lengths) -> AddOutcome {
+        guard let ctx = modelContext, !lengths.name.isEmpty else { return .invalid }
+        if let existing = schedules.first(where: { $0.name == lengths.name }) {
+            return .conflict(existing: existing)
+        }
+        let schedule = TBSchedule(lengths: lengths)
+        ctx.insert(schedule)
+        try? ctx.save()
+        refreshSchedules()
+        return .inserted(schedule)
+    }
+
+    /// Replaces `target`'s lengths in-place. Preserves `persistentModelID`
+    /// so `activeScheduleName` / `defaultScheduleName` pointers stay valid
+    /// across an overwrite.
+    func overwriteSchedule(_ target: TBSchedule, with lengths: TBSchedule.Lengths) {
+        guard let ctx = modelContext else { return }
+        objectWillChange.send()
+        target.workIntervalLength = max(TBSchedule.minimumLength, lengths.work)
+        target.shortRestIntervalLength = max(TBSchedule.minimumLength, lengths.shortRest)
+        target.longRestIntervalLength = max(TBSchedule.minimumLength, lengths.longRest)
+        target.workIntervalsInSet = max(1, lengths.setsPerCycle)
+        try? ctx.save()
+        refreshSchedules()
+    }
+
+    /// Renames the active schedule. Returns `.conflict(existing:)` so the
+    /// UI can offer the same overwrite flow as `addSchedule`.
+    @discardableResult
+    func renameActive(to newName: String) -> RenameOutcome {
+        guard !newName.isEmpty, let active = activeSchedule else { return .invalid }
+        if let existing = schedules.first(where: {
+            $0.name == newName && $0.persistentModelID != active.persistentModelID
+        }) {
+            return .conflict(existing: existing)
+        }
+        let oldName = active.name
+        objectWillChange.send()
+        active.name = newName
+        try? modelContext?.save()
+        refreshSchedules()
+        if activeScheduleName == oldName { activeScheduleName = newName }
+        if defaultScheduleName == oldName { defaultScheduleName = newName }
+        return .success
+    }
+
+    /// Overwrite-on-rename. Deletes the conflicting row, renames the active
+    /// row to its name, and rewires the active / default pointers.
+    func renameActiveOverwriting(_ target: TBSchedule, to newName: String) {
+        guard let active = activeSchedule,
+              active.persistentModelID != target.persistentModelID,
+              let ctx = modelContext else { return }
+        let oldName = active.name
+        if defaultScheduleName == target.name { defaultScheduleName = oldName }
+        ctx.delete(target)
+        objectWillChange.send()
+        active.name = newName
+        try? ctx.save()
+        refreshSchedules()
+        if activeScheduleName == oldName { activeScheduleName = newName }
+        if defaultScheduleName == oldName { defaultScheduleName = newName }
+    }
+
+    /// Inserts a copy of the current active schedule under a free name.
+    /// Cycles through "<name> Copy", "Copy 2", … until an unused suffix is
+    /// found, then activates the new preset so the knobs edit it.
+    @discardableResult
+    func duplicateActive() -> TBSchedule? {
+        guard let active = activeSchedule else { return nil }
+        let base = "\(active.name) Copy"
+        var candidate = base
+        var counter = 2
+        while schedules.contains(where: { $0.name == candidate }) {
+            candidate = "\(base) \(counter)"
+            counter += 1
+        }
+        let lengths = TBSchedule.Lengths(
+            name: candidate,
+            work: active.workIntervalLength,
+            shortRest: active.shortRestIntervalLength,
+            longRest: active.longRestIntervalLength,
+            setsPerCycle: active.workIntervalsInSet
+        )
+        guard case let .inserted(new) = addSchedule(lengths: lengths) else { return nil }
+        setActiveByName(new.name)
+        return new
+    }
+
+    /// Removes the active schedule. No-op when it's the default, when it's
+    /// the only remaining preset, or when no context is wired. Cancels the
+    /// timer if the row being deleted is currently running.
+    func deleteActive() {
+        guard schedules.count > 1,
+              let active = activeSchedule,
+              let ctx = modelContext,
+              active.name != defaultScheduleName else { return }
+        if runningScheduleName == active.name {
+            startStop()
+        }
+        ctx.delete(active)
+        try? ctx.save()
+        refreshSchedules()
+        activeScheduleName = defaultScheduleName
+    }
+
+    /// Re-fetches the schedule list from SwiftData. Called after every CRUD
+    /// mutation so the `@Published` array signals SwiftUI consumers.
+    func refreshSchedules() {
+        guard let ctx = modelContext else { return }
+        let descriptor = FetchDescriptor<TBSchedule>(
+            sortBy: [SortDescriptor(\.name)]
+        )
+        schedules = (try? ctx.fetch(descriptor)) ?? []
     }
 }

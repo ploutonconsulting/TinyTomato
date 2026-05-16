@@ -79,6 +79,31 @@
 "Quiet" = "安静";
 "Loud" = "响亮";
 
+// Cadence — schedules
+"Cadence.schedule.new" = "新建预设";
+"Cadence.schedule.rename" = "重命名";
+"Cadence.schedule.duplicate" = "复制";
+"Cadence.schedule.delete" = "删除";
+"Cadence.schedule.setDefault" = "设为默认";
+"Cadence.schedule.defaultToggle" = "自动启动默认值";
+"Cadence.schedule.defaultToggle.hint" = "自动启动将使用此预设";
+"Cadence.schedule.defaultBadge" = "此预设为自动启动默认值";
+"Cadence.schedule.namePlaceholder" = "预设名称";
+"Cadence.schedule.overwriteConfirm.title" = "覆盖 '%@'？";
+"Cadence.schedule.overwriteConfirm.body" = "已存在同名预设。要使用当前值覆盖它吗？";
+"Cadence.schedule.overwriteConfirm.confirm" = "覆盖";
+
+// Popover — schedule picker
+"TBPopoverView.schedule.manage" = "管理日程…";
+
+// Behavior — default schedule
+"Behavior.defaultSchedule.caption" = "自动启动使用：%@";
+"Behavior.defaultSchedule.change" = "更改";
+
+// Generic
+"Cancel" = "取消";
+"Save" = "保存";
+
 // Notifications
 "TBTimer.onWorkStart.title" = "工作开始";
 "TBTimer.onWorkStart.body" = "保持专注！";
