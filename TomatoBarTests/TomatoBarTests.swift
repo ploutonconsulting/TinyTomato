@@ -2,6 +2,7 @@ import AppKit
 @testable import TomatoBar
 import Testing
 import Foundation
+import SwiftData
 
 // MARK: - TBScheduleRule Tests
 
@@ -239,6 +240,207 @@ struct NotificationEnumTests {
     /// Action raw value matches UNNotificationAction identifier.
     @Test func actionRawValue() {
         #expect(TBNotification.Action.skipRest.rawValue == "skipRest")
+    }
+}
+
+// MARK: - Schedule CRUD Tests
+
+/// Exercises the multi-schedule extension on `TBTimer` via an in-memory
+/// SwiftData store. Each test installs a fresh `ModelContext` on the
+/// shared `TBTimer` and resets its `@AppStorage` keys so order-independence
+/// is preserved across the suite.
+struct ScheduleCRUDTests {
+    /// Builds an isolated `ModelContext` over an in-memory store, wires it
+    /// into `TBTimer.shared`, seeds the three bundled presets, and clears
+    /// the active/default name keys so a clean slate is guaranteed.
+    private static func bootstrap() throws -> ModelContext {
+        let config = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(for: TBSchedule.self, configurations: config)
+        let context = ModelContext(container)
+        for spec in TBSchedule.bundledDefaults {
+            context.insert(TBSchedule(lengths: spec))
+        }
+        try context.save()
+        let timer = TBTimer.shared
+        timer.modelContext = context
+        timer.activeScheduleName = ""
+        timer.defaultScheduleName = ""
+        timer.refreshSchedules()
+        timer.activeScheduleName = TBSchedule.startingDefaultName
+        timer.defaultScheduleName = TBSchedule.startingDefaultName
+        return context
+    }
+
+    /// `setDefaultByName` writes the chosen preset name to `@AppStorage`.
+    @Test func setDefaultByNameRoundTrip() throws {
+        _ = try Self.bootstrap()
+        let timer = TBTimer.shared
+        timer.setDefaultByName("Short 15/3/10")
+        #expect(timer.defaultScheduleName == "Short 15/3/10")
+        #expect(timer.defaultSchedule?.name == "Short 15/3/10")
+    }
+
+    /// `setDefaultByName` rejects unknown names (no-op, no mutation).
+    @Test func setDefaultByNameRejectsUnknown() throws {
+        _ = try Self.bootstrap()
+        let timer = TBTimer.shared
+        timer.setDefaultByName("Nonexistent")
+        #expect(timer.defaultScheduleName == TBSchedule.startingDefaultName)
+    }
+
+    /// `addSchedule` returns `.invalid` for an empty name.
+    @Test func addScheduleRejectsEmptyName() throws {
+        _ = try Self.bootstrap()
+        let outcome = TBTimer.shared.addSchedule(
+            lengths: TBSchedule.Lengths(name: "", work: 25, shortRest: 5, longRest: 15)
+        )
+        if case .invalid = outcome {} else { Issue.record("Expected .invalid") }
+    }
+
+    /// `addSchedule` returns `.conflict(existing:)` when the name is taken.
+    @Test func addScheduleReturnsConflict() throws {
+        _ = try Self.bootstrap()
+        let outcome = TBTimer.shared.addSchedule(
+            lengths: TBSchedule.Lengths(name: "Classic 25/5/15", work: 50, shortRest: 10, longRest: 20)
+        )
+        if case .conflict(let existing) = outcome {
+            #expect(existing.name == "Classic 25/5/15")
+            #expect(existing.workIntervalLength == 25)
+        } else {
+            Issue.record("Expected .conflict")
+        }
+    }
+
+    /// `addSchedule` happy path inserts the new row and the next refresh sees it.
+    @Test func addScheduleInsertsNewPreset() throws {
+        _ = try Self.bootstrap()
+        let timer = TBTimer.shared
+        let lengths = TBSchedule.Lengths(name: "Sprint", work: 12, shortRest: 3, longRest: 9, setsPerCycle: 5)
+        let outcome = timer.addSchedule(lengths: lengths)
+        if case .inserted(let new) = outcome {
+            #expect(new.name == "Sprint")
+            #expect(new.workIntervalsInSet == 5)
+            #expect(timer.schedules.contains(where: { $0.name == "Sprint" }))
+        } else {
+            Issue.record("Expected .inserted")
+        }
+    }
+
+    /// `renameActive` rewires `activeScheduleName` and `defaultScheduleName`
+    /// when either pointed at the old name.
+    @Test func renameActivePropagatesToAppStorage() throws {
+        _ = try Self.bootstrap()
+        let timer = TBTimer.shared
+        timer.setActiveByName("Long 50/10/20")
+        let outcome = timer.renameActive(to: "Marathon")
+        if case .success = outcome {} else { Issue.record("Expected .success") }
+        #expect(timer.activeScheduleName == "Marathon")
+        #expect(timer.schedules.contains(where: { $0.name == "Marathon" }))
+        #expect(!timer.schedules.contains(where: { $0.name == "Long 50/10/20" }))
+    }
+
+    /// `renameActive` returns `.conflict` when the target name is taken
+    /// by another preset.
+    @Test func renameActiveReturnsConflict() throws {
+        _ = try Self.bootstrap()
+        let timer = TBTimer.shared
+        timer.setActiveByName("Short 15/3/10")
+        let outcome = timer.renameActive(to: "Classic 25/5/15")
+        if case .conflict(let existing) = outcome {
+            #expect(existing.name == "Classic 25/5/15")
+        } else {
+            Issue.record("Expected .conflict")
+        }
+        #expect(timer.activeScheduleName == "Short 15/3/10")
+    }
+
+    /// `renameActiveOverwriting` deletes the conflicting row and rewires
+    /// the default pointer if it was aimed at either side.
+    @Test func renameActiveOverwritingRewiresDefault() throws {
+        _ = try Self.bootstrap()
+        let timer = TBTimer.shared
+        timer.setActiveByName("Short 15/3/10")
+        timer.setDefaultByName("Classic 25/5/15")
+        guard let target = timer.schedules.first(where: { $0.name == "Classic 25/5/15" }) else {
+            Issue.record("Missing target preset"); return
+        }
+        timer.renameActiveOverwriting(target, to: "Classic 25/5/15")
+        #expect(timer.activeScheduleName == "Classic 25/5/15")
+        #expect(timer.defaultScheduleName == "Classic 25/5/15")
+        #expect(timer.schedules.filter { $0.name == "Classic 25/5/15" }.count == 1)
+        #expect(timer.activeSchedule?.workIntervalLength == 15)
+    }
+
+    /// `overwriteSchedule` replaces lengths in place — `persistentModelID`
+    /// is preserved so name-keyed references stay valid.
+    @Test func overwriteScheduleMutatesInPlace() throws {
+        _ = try Self.bootstrap()
+        let timer = TBTimer.shared
+        guard let target = timer.schedules.first(where: { $0.name == "Short 15/3/10" }) else {
+            Issue.record("Missing target preset"); return
+        }
+        let original = target.persistentModelID
+        timer.overwriteSchedule(target, with: TBSchedule.Lengths(
+            name: "Short 15/3/10", work: 18, shortRest: 4, longRest: 12, setsPerCycle: 6
+        ))
+        #expect(target.persistentModelID == original)
+        #expect(target.workIntervalLength == 18)
+        #expect(target.workIntervalsInSet == 6)
+    }
+
+    /// `deleteActive` is a no-op while the active preset is the default.
+    @Test func deleteActiveBlockedWhenDefault() throws {
+        _ = try Self.bootstrap()
+        let timer = TBTimer.shared
+        let beforeCount = timer.schedules.count
+        timer.deleteActive()
+        #expect(timer.schedules.count == beforeCount)
+        #expect(timer.activeSchedule?.name == TBSchedule.startingDefaultName)
+    }
+
+    /// `deleteActive` removes a non-default preset and re-activates the
+    /// default. Active and default pointers both end up pointing at the
+    /// surviving default name.
+    @Test func deleteActiveRemovesAndFallsBackToDefault() throws {
+        _ = try Self.bootstrap()
+        let timer = TBTimer.shared
+        timer.setActiveByName("Short 15/3/10")
+        timer.deleteActive()
+        #expect(timer.activeScheduleName == TBSchedule.startingDefaultName)
+        #expect(!timer.schedules.contains(where: { $0.name == "Short 15/3/10" }))
+    }
+
+    /// `duplicateActive` produces a row with the cloned lengths but a new
+    /// name and `persistentModelID`.
+    @Test func duplicateActiveClonesLengths() throws {
+        _ = try Self.bootstrap()
+        let timer = TBTimer.shared
+        timer.setActiveByName("Classic 25/5/15")
+        let source = timer.activeSchedule!
+        let sourceID = source.persistentModelID
+        let copy = timer.duplicateActive()
+        #expect(copy != nil)
+        #expect(copy?.persistentModelID != sourceID)
+        #expect(copy?.workIntervalLength == source.workIntervalLength)
+        #expect(copy?.shortRestIntervalLength == source.shortRestIntervalLength)
+        #expect(copy?.longRestIntervalLength == source.longRestIntervalLength)
+        #expect(copy?.name.hasPrefix("Classic 25/5/15 Copy") == true)
+        #expect(timer.activeScheduleName == copy?.name)
+    }
+
+    /// The interval-length proxies on `TBTimer` write through to the
+    /// currently-active schedule, with `minimumLength` clamping non-positive
+    /// values.
+    @Test func intervalProxiesWriteThroughToActive() throws {
+        _ = try Self.bootstrap()
+        let timer = TBTimer.shared
+        timer.setActiveByName("Classic 25/5/15")
+        timer.workIntervalLength = 0
+        #expect(timer.activeSchedule?.workIntervalLength == TBSchedule.minimumLength)
+        timer.workIntervalLength = 40
+        #expect(timer.activeSchedule?.workIntervalLength == 40)
+        timer.workIntervalsInSet = -3
+        #expect(timer.activeSchedule?.workIntervalsInSet == 1)
     }
 }
 

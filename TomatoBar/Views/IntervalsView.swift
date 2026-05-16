@@ -13,11 +13,44 @@ struct CadenceView: View {
     @EnvironmentObject var timer: TBTimer
     @Environment(\.tbPalette) private var palette
 
+    private var setsPerCycle: Int { max(1, timer.workIntervalsInSet) }
+
+    /// One full set = N work + (N-1) short rests + 1 long rest, where N is
+    /// `workIntervalsInSet`. Drives both the caption and the cycle-bar
+    /// proportions so the picture matches the math.
     private var totalMinutes: Int {
-        // Two work + two short + one work + one long ≈ the spec mock.
-        timer.workIntervalLength * 3
-            + timer.shortRestIntervalLength * 2
-            + timer.longRestIntervalLength
+        let work = timer.workIntervalLength * setsPerCycle
+        let shorts = timer.shortRestIntervalLength * max(setsPerCycle - 1, 0)
+        return work + shorts + timer.longRestIntervalLength
+    }
+
+    /// Cycle blocks in render order: work, short, work, short, …, work, long.
+    private var cycleBlocks: [CycleBlock] {
+        var blocks: [CycleBlock] = []
+        for index in 0 ..< setsPerCycle {
+            blocks.append(CycleBlock(
+                id: "work-\(index)",
+                minutes: timer.workIntervalLength,
+                kind: .work
+            ))
+            if index < setsPerCycle - 1 {
+                blocks.append(CycleBlock(
+                    id: "short-\(index)",
+                    minutes: timer.shortRestIntervalLength,
+                    kind: .short
+                ))
+            }
+        }
+        blocks.append(CycleBlock(id: "long", minutes: timer.longRestIntervalLength, kind: .long))
+        return blocks
+    }
+
+    private func color(for kind: CycleBlock.Kind) -> Color {
+        switch kind {
+        case .work: return palette.tomato
+        case .short: return palette.cycleShortFill
+        case .long: return palette.green
+        }
     }
 
     var body: some View {
@@ -76,13 +109,13 @@ struct CadenceView: View {
                 Spacer()
                 legend
             }
-            HStack(spacing: 2) {
-                block(minutes: timer.workIntervalLength, color: palette.tomato)
-                block(minutes: timer.shortRestIntervalLength, color: palette.cycleShortFill)
-                block(minutes: timer.workIntervalLength, color: palette.tomato)
-                block(minutes: timer.shortRestIntervalLength, color: palette.cycleShortFill)
-                block(minutes: timer.workIntervalLength, color: palette.tomato)
-                block(minutes: timer.longRestIntervalLength, color: palette.green)
+            GeometryReader { proxy in
+                HStack(spacing: 2) {
+                    ForEach(cycleBlocks) { entry in
+                        block(minutes: entry.minutes, color: color(for: entry.kind))
+                            .frame(width: width(for: entry, in: proxy.size.width))
+                    }
+                }
             }
             .frame(height: 56)
             .clipShape(RoundedRectangle(cornerRadius: 6))
@@ -126,8 +159,16 @@ struct CadenceView: View {
                 .foregroundColor(palette.knobInk)
                 .padding(6)
         }
-        .frame(maxWidth: .infinity)
-        .layoutPriority(Double(max(minutes, 1)))
+    }
+
+    /// Distributes the available width across the cycle bar in proportion to
+    /// each block's minute count. Subtracts the inter-block gutter spend so
+    /// the rendered HStack never overshoots its container.
+    private func width(for entry: CycleBlock, in available: CGFloat) -> CGFloat {
+        guard totalMinutes > 0, available > 0 else { return 0 }
+        let gutterCount = CGFloat(max(cycleBlocks.count - 1, 0))
+        let usable = max(available - gutterCount * 2, 0)
+        return usable * CGFloat(entry.minutes) / CGFloat(totalMinutes)
     }
 
     private func timeString(_ mins: Int) -> String {
@@ -200,6 +241,15 @@ struct CadenceView: View {
             RoundedRectangle(cornerRadius: 8).stroke(palette.border2, lineWidth: 1)
         )
     }
+}
+
+/// One segment in the cadence cycle bar — used to drive both the render
+/// order (work → short → … → long) and the proportional width allocation.
+struct CycleBlock: Identifiable {
+    enum Kind { case work, short, long }
+    let id: String
+    let minutes: Int
+    let kind: Kind
 }
 
 #if DEBUG

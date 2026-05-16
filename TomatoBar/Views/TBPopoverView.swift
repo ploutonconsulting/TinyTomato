@@ -21,6 +21,29 @@ struct TBPopoverView: View {
         "\(schedule.name) — \(schedule.workIntervalLength)/\(schedule.shortRestIntervalLength)/\(schedule.longRestIntervalLength)"
     }
 
+    /// Single-line caption under the Start button telling the user which
+    /// preset the next session will fire with. Without this the chevron
+    /// dropdown is the only place that exposes the active schedule name.
+    private var activeScheduleCaption: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "clock")
+                .font(.system(size: 9))
+                .foregroundColor(Color.tbLabelSub)
+            Text(timer.activeSchedule?.name ?? NSLocalizedString(
+                "TBPopoverView.schedule.none", comment: "No schedule selected"
+            ))
+            .font(.system(size: 10, weight: .medium))
+            .foregroundColor(Color.tbLabelSub)
+            if let active = timer.activeSchedule {
+                Text("\(active.workIntervalLength)/\(active.shortRestIntervalLength)/\(active.longRestIntervalLength)")
+                    .font(.system(size: 10, design: .monospaced))
+                    .foregroundColor(Color.tbLabelSub.opacity(0.7))
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 2)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
@@ -74,6 +97,7 @@ struct TBPopoverView: View {
                 .fixedSize()
                 .controlSize(.large)
             }
+            activeScheduleCaption
 
             Group {
                 Button {

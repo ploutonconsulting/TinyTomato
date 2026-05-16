@@ -95,6 +95,7 @@
 
 // Popover — schedule picker
 "TBPopoverView.schedule.manage" = "管理日程…";
+"TBPopoverView.schedule.none" = "无日程";
 
 // Behavior — default schedule
 "Behavior.defaultSchedule.caption" = "自动启动使用：%@";
