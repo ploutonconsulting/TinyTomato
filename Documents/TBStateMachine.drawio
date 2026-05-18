@@ -1,0 +1,348 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile>
+  <diagram id="p1" name="State Transitions">
+    <mxGraphModel dx="1422" dy="762" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Title bar -->
+        <mxCell id="2"
+          value="&lt;font color=&quot;#ffffff&quot; style=&quot;font-size:16px;&quot;&gt;&lt;b&gt;TBStateMachine — Tiny Tomato Bar&lt;/b&gt;&lt;/font&gt;"
+          style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1a1a2e;strokeColor=#1a1a2e;"
+          vertex="1" parent="1">
+          <mxGeometry x="80" y="30" width="1000" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- Subtitle -->
+        <mxCell id="3"
+          value="States: idle · work · rest     |     Events: startStop · timerFired · skipRest"
+          style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=11;fontColor=#555555;"
+          vertex="1" parent="1">
+          <mxGeometry x="80" y="90" width="1000" height="22" as="geometry" />
+        </mxCell>
+
+        <!-- Initial state indicator (filled circle) -->
+        <mxCell id="4"
+          value=""
+          style="ellipse;whiteSpace=wrap;html=1;fillColor=#1a1a2e;strokeColor=#1a1a2e;"
+          vertex="1" parent="1">
+          <mxGeometry x="177" y="205" width="26" height="26" as="geometry" />
+        </mxCell>
+
+        <!-- Initial → idle -->
+        <mxCell id="5"
+          value=""
+          style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#1a1a2e;strokeWidth=2;"
+          edge="1" source="4" target="10" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ═══ STATES ═══ -->
+
+        <!-- idle (neutral grey) -->
+        <mxCell id="10"
+          value="&lt;b&gt;&lt;font style=&quot;font-size:15px;&quot;&gt;idle&lt;/font&gt;&lt;/b&gt;"
+          style="ellipse;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;strokeWidth=3;"
+          vertex="1" parent="1">
+          <mxGeometry x="100" y="270" width="180" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- work (amber) -->
+        <mxCell id="11"
+          value="&lt;b&gt;&lt;font style=&quot;font-size:15px;&quot;&gt;work&lt;/font&gt;&lt;/b&gt;"
+          style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;strokeWidth=3;"
+          vertex="1" parent="1">
+          <mxGeometry x="480" y="270" width="180" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- rest (green) -->
+        <mxCell id="12"
+          value="&lt;b&gt;&lt;font style=&quot;font-size:15px;&quot;&gt;rest&lt;/font&gt;&lt;/b&gt;"
+          style="ellipse;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=3;"
+          vertex="1" parent="1">
+          <mxGeometry x="860" y="270" width="180" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- ═══ TRANSITIONS ═══ -->
+
+        <!-- T1: idle → work  [startStop]  above, solid blue -->
+        <mxCell id="20"
+          value="startStop"
+          style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#6c8ebf;strokeWidth=2;fontSize=10;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;"
+          edge="1" source="10" target="11" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="190" y="245" />
+              <mxPoint x="570" y="245" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- T2: work → idle  [startStop]  below, dashed red -->
+        <mxCell id="21"
+          value="startStop"
+          style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#b85450;strokeWidth=2;dashed=1;fontSize=10;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;"
+          edge="1" source="11" target="10" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="570" y="430" />
+              <mxPoint x="190" y="430" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- T3: work → rest  [timerFired]  above, solid green -->
+        <mxCell id="22"
+          value="timerFired"
+          style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#82b366;strokeWidth=2;fontSize=10;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;"
+          edge="1" source="11" target="12" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="570" y="228" />
+              <mxPoint x="950" y="228" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- T4: rest → work  [timerFired(!stopAfterBreak) / skipRest]  below, dashed amber -->
+        <mxCell id="23"
+          value="timerFired [!stopAfterBreak] / skipRest"
+          style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#d6b656;strokeWidth=2;dashed=1;fontSize=10;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;"
+          edge="1" source="12" target="11" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="950" y="460" />
+              <mxPoint x="570" y="460" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- T5: rest → idle  [timerFired(stopAfterBreak) / startStop]  below, dashed red, deeper -->
+        <mxCell id="24"
+          value="timerFired [stopAfterBreak] / startStop"
+          style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#b85450;strokeWidth=2;dashed=1;fontSize=10;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;"
+          edge="1" source="12" target="10" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="950" y="497" />
+              <mxPoint x="190" y="497" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- ═══ LEGEND ═══ -->
+
+        <mxCell id="30"
+          value="&lt;font color=&quot;#ffffff&quot;&gt;&lt;b&gt;LEGEND&lt;/b&gt;&lt;/font&gt;"
+          style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1a1a2e;strokeColor=#1a1a2e;fontSize=11;"
+          vertex="1" parent="1">
+          <mxGeometry x="80" y="625" width="80" height="25" as="geometry" />
+        </mxCell>
+
+        <!-- Legend: solid line indicator (thin rectangle) -->
+        <mxCell id="31"
+          value=""
+          style="rounded=0;whiteSpace=wrap;html=1;fillColor=#6c8ebf;strokeColor=#6c8ebf;"
+          vertex="1" parent="1">
+          <mxGeometry x="170" y="637" width="40" height="3" as="geometry" />
+        </mxCell>
+        <mxCell id="32"
+          value="forward / allowed transition"
+          style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=10;"
+          vertex="1" parent="1">
+          <mxGeometry x="218" y="626" width="210" height="25" as="geometry" />
+        </mxCell>
+
+        <!-- Legend: dashed line indicator (thin rectangle, dashed via text) -->
+        <mxCell id="33"
+          value=""
+          style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#b85450;strokeWidth=2;dashed=1;"
+          vertex="1" parent="1">
+          <mxGeometry x="450" y="634" width="40" height="3" as="geometry" />
+        </mxCell>
+        <mxCell id="34"
+          value="cancel / guarded transition"
+          style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=10;"
+          vertex="1" parent="1">
+          <mxGeometry x="498" y="626" width="210" height="25" as="geometry" />
+        </mxCell>
+
+        <!-- Legend: state color chips -->
+        <mxCell id="35"
+          value="idle"
+          style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fillColor=#f5f5f5;strokeColor=#666666;strokeWidth=2;fontSize=10;"
+          vertex="1" parent="1">
+          <mxGeometry x="80" y="660" width="80" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="36"
+          value="work"
+          style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fillColor=#fff2cc;strokeColor=#d6b656;strokeWidth=2;fontSize=10;"
+          vertex="1" parent="1">
+          <mxGeometry x="175" y="660" width="80" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="37"
+          value="rest"
+          style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=2;fontSize=10;"
+          vertex="1" parent="1">
+          <mxGeometry x="270" y="660" width="80" height="28" as="geometry" />
+        </mxCell>
+
+        <!-- Note -->
+        <mxCell id="38"
+          value="→ See page 2 for handler side effects"
+          style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=10;fontStyle=2;fontColor=#666666;"
+          vertex="1" parent="1">
+          <mxGeometry x="80" y="760" width="300" height="22" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+  <diagram id="p2" name="Handler Details">
+    <mxGraphModel dx="1422" dy="762" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Title bar -->
+        <mxCell id="2"
+          value="&lt;font color=&quot;#ffffff&quot; style=&quot;font-size:16px;&quot;&gt;&lt;b&gt;TBStateMachine — Handler Side Effects&lt;/b&gt;&lt;/font&gt;"
+          style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1a1a2e;strokeColor=#1a1a2e;"
+          vertex="1" parent="1">
+          <mxGeometry x="80" y="30" width="1000" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- Subtitle -->
+        <mxCell id="3"
+          value="Registered via addAnyHandler — called on every matching state transition"
+          style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=11;fontColor=#555555;"
+          vertex="1" parent="1">
+          <mxGeometry x="80" y="90" width="1000" height="22" as="geometry" />
+        </mxCell>
+
+        <!-- ── Column headers ── -->
+        <mxCell id="4"
+          value="&lt;font color=&quot;#ffffff&quot;&gt;&lt;b&gt;WORK STATE&lt;/b&gt;&lt;/font&gt;"
+          style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d6b656;strokeColor=#d6b656;fontSize=11;"
+          vertex="1" parent="1">
+          <mxGeometry x="80" y="125" width="300" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="5"
+          value="&lt;font color=&quot;#ffffff&quot;&gt;&lt;b&gt;REST STATE&lt;/b&gt;&lt;/font&gt;"
+          style="rounded=0;whiteSpace=wrap;html=1;fillColor=#82b366;strokeColor=#82b366;fontSize=11;"
+          vertex="1" parent="1">
+          <mxGeometry x="420" y="125" width="300" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="6"
+          value="&lt;font color=&quot;#ffffff&quot;&gt;&lt;b&gt;IDLE STATE&lt;/b&gt;&lt;/font&gt;"
+          style="rounded=0;whiteSpace=wrap;html=1;fillColor=#666666;strokeColor=#666666;fontSize=11;"
+          vertex="1" parent="1">
+          <mxGeometry x="760" y="125" width="300" height="28" as="geometry" />
+        </mxCell>
+
+        <!-- ── onWorkStart ── -->
+        <mxCell id="10"
+          value="&lt;b&gt;onWorkStart&lt;/b&gt;"
+          style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#fff2cc;strokeColor=#d6b656;strokeWidth=2;fontSize=12;"
+          vertex="1" parent="1">
+          <mxGeometry x="80" y="165" width="300" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="11"
+          value="trigger: &lt;b&gt;any → work&lt;/b&gt;&lt;br&gt;• Start DispatchSourceTimer&lt;br&gt;• Capture runningScheduleName (locks preset)&lt;br&gt;• Play windup sound&lt;br&gt;• Send 'Work started' notification&lt;br&gt;• Update menu bar icon → work"
+          style="rounded=1;whiteSpace=wrap;html=1;arcSize=4;fillColor=#fffde7;strokeColor=#d6b656;fontSize=10;align=left;verticalAlign=top;"
+          vertex="1" parent="1">
+          <mxGeometry x="80" y="215" width="300" height="115" as="geometry" />
+        </mxCell>
+
+        <!-- ── onWorkFinish ── -->
+        <mxCell id="12"
+          value="&lt;b&gt;onWorkFinish&lt;/b&gt;"
+          style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#fff2cc;strokeColor=#d6b656;strokeWidth=2;fontSize=12;"
+          vertex="1" parent="1">
+          <mxGeometry x="80" y="348" width="300" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="13"
+          value="trigger: &lt;b&gt;work → rest&lt;/b&gt; (order: 0, runs first)&lt;br&gt;• Log transition to TomatoBar.log (NDJSON)&lt;br&gt;• Play ding sound"
+          style="rounded=1;whiteSpace=wrap;html=1;arcSize=4;fillColor=#fffde7;strokeColor=#d6b656;fontSize=10;align=left;verticalAlign=top;"
+          vertex="1" parent="1">
+          <mxGeometry x="80" y="398" width="300" height="70" as="geometry" />
+        </mxCell>
+
+        <!-- ── onRestStart ── -->
+        <mxCell id="20"
+          value="&lt;b&gt;onRestStart&lt;/b&gt;"
+          style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=2;fontSize=12;"
+          vertex="1" parent="1">
+          <mxGeometry x="420" y="165" width="300" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="21"
+          value="trigger: &lt;b&gt;any → rest&lt;/b&gt;&lt;br&gt;• Start DispatchSourceTimer&lt;br&gt;• Detect short vs long break&lt;br&gt;  (workIntervalsInSet counter)&lt;br&gt;• Send break notification&lt;br&gt;  with 'Skip Rest' action button&lt;br&gt;• Update menu bar icon → rest"
+          style="rounded=1;whiteSpace=wrap;html=1;arcSize=4;fillColor=#e8f5e9;strokeColor=#82b366;fontSize=10;align=left;verticalAlign=top;"
+          vertex="1" parent="1">
+          <mxGeometry x="420" y="215" width="300" height="130" as="geometry" />
+        </mxCell>
+
+        <!-- ── onRestFinish ── -->
+        <mxCell id="22"
+          value="&lt;b&gt;onRestFinish&lt;/b&gt;"
+          style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=2;fontSize=12;"
+          vertex="1" parent="1">
+          <mxGeometry x="420" y="363" width="300" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="23"
+          value="trigger: &lt;b&gt;rest → work&lt;/b&gt;&lt;br&gt;• Send 'Break is over' notification&lt;br&gt;  with 'Start' action button&lt;br&gt;• Skipped when event == .skipRest"
+          style="rounded=1;whiteSpace=wrap;html=1;arcSize=4;fillColor=#e8f5e9;strokeColor=#82b366;fontSize=10;align=left;verticalAlign=top;"
+          vertex="1" parent="1">
+          <mxGeometry x="420" y="413" width="300" height="85" as="geometry" />
+        </mxCell>
+
+        <!-- ── onIdleStart ── -->
+        <mxCell id="30"
+          value="&lt;b&gt;onIdleStart&lt;/b&gt;"
+          style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#f5f5f5;strokeColor=#666666;strokeWidth=2;fontSize=12;"
+          vertex="1" parent="1">
+          <mxGeometry x="760" y="165" width="300" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="31"
+          value="trigger: &lt;b&gt;any → idle&lt;/b&gt;&lt;br&gt;• Cancel DispatchSourceTimer&lt;br&gt;• Clear runningScheduleName&lt;br&gt;• Reset menu bar icon → idle&lt;br&gt;• Stop ticking sound"
+          style="rounded=1;whiteSpace=wrap;html=1;arcSize=4;fillColor=#f5f5f5;strokeColor=#666666;fontSize=10;align=left;verticalAlign=top;"
+          vertex="1" parent="1">
+          <mxGeometry x="760" y="215" width="300" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- ── Global logger ── -->
+        <mxCell id="40"
+          value="&lt;b&gt;global logger&lt;/b&gt;"
+          style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#e1d5e7;strokeColor=#9673a6;strokeWidth=2;fontSize=12;"
+          vertex="1" parent="1">
+          <mxGeometry x="760" y="333" width="300" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="41"
+          value="trigger: &lt;b&gt;any → any&lt;/b&gt; (every transition)&lt;br&gt;• Append TBLogEventTransition to&lt;br&gt;  TomatoBar.log as newline-delimited JSON&lt;br&gt;• Runs after all other handlers"
+          style="rounded=1;whiteSpace=wrap;html=1;arcSize=4;fillColor=#f3e5f5;strokeColor=#9673a6;fontSize=10;align=left;verticalAlign=top;"
+          vertex="1" parent="1">
+          <mxGeometry x="760" y="383" width="300" height="90" as="geometry" />
+        </mxCell>
+
+        <!-- ── Handler execution order note ── -->
+        <mxCell id="50"
+          value="&lt;b&gt;Execution order on work → rest:&lt;/b&gt;  1. onWorkFinish (order: 0)   2. onRestStart   3. global logger (any→any)"
+          style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;"
+          vertex="1" parent="1">
+          <mxGeometry x="80" y="540" width="980" height="40" as="geometry" />
+        </mxCell>
+
+        <!-- ── sleep/wake note ── -->
+        <mxCell id="51"
+          value="&lt;b&gt;Sleep / wake detection:&lt;/b&gt;  onTimerTick checks elapsed vs expected. If overrun exceeds &lt;i&gt;overrunTimeLimit&lt;/i&gt; (−90 s default), fires startStop to return to idle rather than completing a phantom interval."
+          style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;"
+          vertex="1" parent="1">
+          <mxGeometry x="80" y="600" width="980" height="40" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

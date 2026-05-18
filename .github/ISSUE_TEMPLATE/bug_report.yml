@@ -1,0 +1,69 @@
+name: Bug Report
+description: Report something that isn't working correctly
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. Please fill in as much detail as you can.
+
+  - type: input
+    id: app_version
+    attributes:
+      label: App Version
+      description: Find this in the menu bar popover → About, or in System Settings → Privacy & Security → App Management.
+      placeholder: "e.g. 1.3.0"
+    validations:
+      required: true
+
+  - type: input
+    id: macos_version
+    attributes:
+      label: macOS Version
+      description: Apple menu → About This Mac.
+      placeholder: "e.g. macOS 15.4 Sequoia"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description of the bug.
+      placeholder: "When I … the app …"
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: How do we make this happen reliably?
+      placeholder: |
+        1. Open the popover
+        2. Click …
+        3. See …
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behaviour
+      placeholder: "I expected …"
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log Output (optional)
+      description: |
+        Relevant lines from `~/Library/Containers/com.ploutonconsulting.veridian/Data/Library/Caches/TomatoBar.log`
+      render: json
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Additional Context
+      description: Screenshots, screen recordings, or anything else that might help.
