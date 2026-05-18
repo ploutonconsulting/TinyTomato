@@ -3,10 +3,22 @@ import SwiftData
 import SwiftState
 import SwiftUI
 
+/// App-wide Pomodoro timer. Owns the state machine, the per-second tick
+/// loop, every user preference (`@AppStorage`), the auto-start/stop
+/// scheduler, and the schedule-preset CRUD surface (in an extension).
+/// Single source of truth for SwiftUI views.
+///
+/// Threading: must be created and mutated on the main thread. The
+/// internal `DispatchSourceTimer` runs on a private queue but always
+/// hops back to main before publishing changes.
 class TBTimer: ObservableObject {
+    /// Singleton. Views and AppKit glue read state through this.
     static let shared = TBTimer()
 
+    /// If `true`, transition to `.idle` after a rest instead of looping
+    /// back to `.work`. Bound by the "Stop after break" toggle.
     @AppStorage("stopAfterBreak") var stopAfterBreak = false
+    /// Show the remaining time next to the menu-bar icon while running.
     @AppStorage("showTimerInMenuBar") var showTimerInMenuBar = true
 
     /// Name of the preset the popover / Cadence picker treats as currently
@@ -21,6 +33,8 @@ class TBTimer: ObservableObject {
 
     /// Schedules currently loaded from SwiftData, sorted by name.
     @Published var schedules: [TBSchedule] = []
+    /// SwiftData write context. Injected by `App.swift` after the model
+    /// container boots; CRUD helpers no-op until it's wired.
     var modelContext: ModelContext?
 
     /// In-memory pointer to the preset that the in-flight timer was started
@@ -78,6 +92,9 @@ class TBTimer: ObservableObject {
         set { writeIntField(\.workIntervalsInSet, value: newValue, min: 1) }
     }
 
+    /// Generic setter for `TBSchedule` Int fields. Clamps to `minimum`,
+    /// triggers `objectWillChange` (SwiftData mutation alone won't), and
+    /// persists. Silently no-ops when no schedule is active.
     private func writeIntField(_ keyPath: ReferenceWritableKeyPath<TBSchedule, Int>,
                                value: Int, min minimum: Int) {
         guard let schedule = activeSchedule else { return }
@@ -132,9 +149,7 @@ class TBTimer: ObservableObject {
     private let notificationCenter = TBNotificationCenter()
     private var finishTime: Date!
     private var timerFormatter = DateComponentsFormatter()
-    private var scheduleTimer: Timer?
-    private var lastAutoStartDate: Date?
-    private var lastAutoStopDate: Date?
+    private lazy var autoScheduler = TBAutoScheduler(host: self)
     @Published var timeLeftString: String = ""
     @Published var timer: DispatchSourceTimer?
 
@@ -151,7 +166,10 @@ class TBTimer: ObservableObject {
         set { autoStopMinutesSinceMidnight = Self.minutes(from: newValue, defaultHour: 17) }
     }
 
-    private var startRule: TBScheduleRule {
+    /// Lazy-built rule struct for "should auto-start now?". Reads the
+    /// current settings each access — kept derived so toggling the
+    /// enabled/time/day fields takes effect on the next 30s poll.
+    var startRule: TBScheduleRule {
         TBScheduleRule(
             enabled: autoStartEnabled,
             minutesSinceMidnight: autoStartMinutesSinceMidnight,
@@ -159,7 +177,8 @@ class TBTimer: ObservableObject {
         )
     }
 
-    private var stopRule: TBScheduleRule {
+    /// Lazy-built rule struct for "should auto-stop now?". See `startRule`.
+    var stopRule: TBScheduleRule {
         TBScheduleRule(
             enabled: autoStopEnabled,
             minutesSinceMidnight: autoStopMinutesSinceMidnight,
@@ -212,7 +231,22 @@ class TBTimer: ObservableObject {
         return (components.hour ?? defaultHour) * 60 + (components.minute ?? 0)
     }
 
+    /// Wires the singleton's collaborators on first access.
+    ///
+    /// Runs the `workingDays` migration (legacy per-rule day bitmasks →
+    /// unified mask), builds the `TBStateMachine` transition table and
+    /// per-state handlers, configures the menu-bar time formatter, binds
+    /// the global startStop keyboard shortcut, installs the notification
+    /// action handler, registers the `veridian://` URL scheme handler with
+    /// NSAppleEventManager, and starts the 30s auto-start/stop scheduler.
+    ///
+    /// Side effects: writes to `@AppStorage("workingDays")` when the
+    /// migration is required, mutates `NSAppleEventManager.shared`,
+    /// registers a global keyboard hook, and schedules a repeating timer
+    /// on the main run loop. Must run on the main thread.
     init() {
+        // One-shot migration for users coming from the per-rule day
+        // bitmask scheme; no-op once workingDays has user content.
         if let migrated = Self.migrateWorkingDaysIfNeeded(
             workingDays: workingDays,
             autoStartDays: autoStartDays,
@@ -221,6 +255,30 @@ class TBTimer: ObservableObject {
             workingDays = migrated
         }
 
+        configureStateMachine()
+        configureFormatter()
+
+        KeyboardShortcuts.onKeyUp(for: .startStopTimer, action: startStop)
+        notificationCenter.setActionHandler(handler: onNotificationAction)
+
+        let aem: NSAppleEventManager = NSAppleEventManager.shared()
+        aem.setEventHandler(self,
+                            andSelector: #selector(handleGetURLEvent(_:withReplyEvent:)),
+                            forEventClass: AEEventClass(kInternetEventClass),
+                            andEventID: AEEventID(kAEGetURL))
+
+        autoScheduler.start()
+    }
+
+    /// `true` when the state machine is currently idle (no work or rest).
+    /// Exposed so `TBAutoScheduler` can poll without holding a ref to
+    /// `stateMachine`.
+    var isIdle: Bool {
+        stateMachine.state == .idle
+    }
+
+    /// Builds the `TBStateMachine` transition table and per-state handlers.
+    private func configureStateMachine() {
         /*
          * State diagram
          *
@@ -254,10 +312,8 @@ class TBTimer: ObservableObject {
         }
         stateMachine.addRoutes(event: .skipRest, transitions: [.rest => .work])
 
-        /*
-         * "Finish" handlers are called when time interval ended
-         * "End"    handlers are called when time interval ended or was cancelled
-         */
+        // "Finish" handlers fire when the interval ended naturally;
+        // "End" handlers fire on natural end OR cancellation.
         stateMachine.addAnyHandler(.any => .work, handler: onWorkStart)
         stateMachine.addAnyHandler(.work => .rest, order: 0, handler: onWorkFinish)
         stateMachine.addAnyHandler(.any => .rest, handler: onRestStart)
@@ -268,23 +324,18 @@ class TBTimer: ObservableObject {
         })
 
         stateMachine.addErrorHandler { ctx in fatalError("state machine context: <\(ctx)>") }
+    }
 
+    /// Configures the menu-bar time-left formatter (mm:ss, zero-padded).
+    private func configureFormatter() {
         timerFormatter.unitsStyle = .positional
         timerFormatter.allowedUnits = [.minute, .second]
         timerFormatter.zeroFormattingBehavior = .pad
-
-        KeyboardShortcuts.onKeyUp(for: .startStopTimer, action: startStop)
-        notificationCenter.setActionHandler(handler: onNotificationAction)
-
-        let aem: NSAppleEventManager = NSAppleEventManager.shared()
-        aem.setEventHandler(self,
-                            andSelector: #selector(handleGetURLEvent(_:withReplyEvent:)),
-                            forEventClass: AEEventClass(kInternetEventClass),
-                            andEventID: AEEventID(kAEGetURL))
-
-        setupScheduler()
     }
 
+    /// NSAppleEventManager callback for the `veridian://` URL scheme.
+    /// Only `veridian://startstop` is recognised; other hosts log and
+    /// drop. Parse failures go to stdout for inspection in Console.app.
     @objc func handleGetURLEvent(_ event: NSAppleEventDescriptor,
                                  withReplyEvent: NSAppleEventDescriptor) {
         guard let urlString = event.forKeyword(AEKeyword(keyDirectObject))?.stringValue else {
@@ -310,14 +361,20 @@ class TBTimer: ObservableObject {
         }
     }
 
+    /// Toggle work/idle. Idempotent: fires `.startStop` against the
+    /// state machine; routing decides the actual transition.
     func startStop() {
         stateMachine <-! .startStop
     }
 
+    /// Cuts a rest short and jumps straight to the next work interval.
     func skipRest() {
         stateMachine <-! .skipRest
     }
 
+    /// Refreshes the "time left" string and the menu-bar title from
+    /// `finishTime`. Called from the per-second tick and from the timer
+    /// cancel handler so the title clears on stop.
     func updateTimeLeft() {
         timeLeftString = timerFormatter.string(from: Date(), to: finishTime)!
         if timer != nil, showTimerInMenuBar {
@@ -327,6 +384,10 @@ class TBTimer: ObservableObject {
         }
     }
 
+    /// Starts a fresh `DispatchSourceTimer` that fires every second on
+    /// its own queue. `seconds` is the total interval length; the
+    /// `finishTime` field is consulted by the tick handler to know when
+    /// to fire `.timerFired`.
     private func startTimer(seconds: Int) {
         finishTime = Date().addingTimeInterval(TimeInterval(seconds))
 
@@ -338,11 +399,17 @@ class TBTimer: ObservableObject {
         timer!.resume()
     }
 
+    /// Cancels the running `DispatchSourceTimer`. The cancel handler
+    /// hops to main and re-renders the title via `updateTimeLeft`.
     private func stopTimer() {
         timer!.cancel()
         timer = nil
     }
 
+    /// Per-second timer callback. Updates the title, plays a tick if
+    /// configured, and either fires `.timerFired` when the interval ends
+    /// or `.startStop` when the machine has been asleep past the overrun
+    /// budget (sleep/wake can skip many ticks at once).
     private func onTimerTick() {
         /* Cannot publish updates from background thread */
         DispatchQueue.main.async { [self] in
@@ -365,18 +432,24 @@ class TBTimer: ObservableObject {
         }
     }
 
+    /// `DispatchSourceTimer` cancel callback. Posts back to main so the
+    /// title update happens on the UI thread.
     private func onTimerCancel() {
         DispatchQueue.main.async { [self] in
             updateTimeLeft()
         }
     }
 
+    /// Handles taps on the rich notification's "Skip rest" action.
     private func onNotificationAction(action: TBNotification.Action) {
         if action == .skipRest, stateMachine.state == .rest {
             skipRest()
         }
     }
 
+    /// State-machine `any => .work` handler. Pins the running schedule,
+    /// updates the menu-bar icon, plays the start chime, sends the
+    /// "Work started" notification, and arms the per-second timer.
     private func onWorkStart(context _: TBStateMachine.Context) {
         captureRunningSchedule()
         TBStatusItem.shared.setIcon(name: .work)
@@ -389,11 +462,17 @@ class TBTimer: ObservableObject {
         startTimer(seconds: (runningSchedule?.workIntervalLength ?? 25) * 60)
     }
 
+    /// State-machine `.work => .rest` finish handler. Tallies the work
+    /// interval and plays the end chime before the rest handler fires.
     private func onWorkFinish(context _: TBStateMachine.Context) {
         consecutiveWorkIntervals += 1
         player.playEnd()
     }
 
+    /// State-machine `any => .rest` handler. Chooses short vs long rest
+    /// based on `consecutiveWorkIntervals` vs the running schedule's
+    /// `workIntervalsInSet`, swaps the menu-bar icon, fires the
+    /// notification, and starts the timer for the chosen length.
     private func onRestStart(context _: TBStateMachine.Context) {
         captureRunningSchedule()
         var body = NSLocalizedString("TBTimer.onRestStart.short.body", comment: "Short break body")
@@ -423,6 +502,8 @@ class TBTimer: ObservableObject {
         }
     }
 
+    /// State-machine `.rest => .work` finish handler. Suppresses the
+    /// "break is over" notification when the user explicitly skipped.
     private func onRestFinish(context ctx: TBStateMachine.Context) {
         if ctx.event == .skipRest {
             return
@@ -434,6 +515,9 @@ class TBTimer: ObservableObject {
         )
     }
 
+    /// State-machine `any => .idle` handler. Cancels the running timer,
+    /// resets the cycle counter, and clears `runningScheduleName` so the
+    /// next manual start picks up the current `activeScheduleName`.
     private func onIdleStart(context _: TBStateMachine.Context) {
         stopTimer()
         TBStatusItem.shared.setIcon(name: .idle)
@@ -441,47 +525,15 @@ class TBTimer: ObservableObject {
         runningScheduleName = nil
     }
 
-    /// Configures a repeating timer that checks every 30 seconds
-    /// whether to auto-start or auto-stop a session based on the
-    /// configured schedule rules.
-    private func setupScheduler() {
-        scheduleTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
-            self?.checkSchedule()
-        }
-    }
+}
 
-    /// Consults `startRule` and `stopRule`. Auto-start and auto-stop
-    /// each fire at most once per day.
-    private func checkSchedule() {
-        let now = Date()
-        let calendar = Calendar.current
+// MARK: - AutoSchedulerHost conformance
 
-        // Auto-start: once per day, only while idle.
-        if !isSameDayAsNow(lastAutoStartDate, calendar: calendar, now: now),
-           stateMachine.state == .idle,
-           startRule.shouldFire(now: now, calendar: calendar) {
-            lastAutoStartDate = now
-            if let defaultName = defaultSchedule?.name, !defaultName.isEmpty {
-                setActiveByName(defaultName)
-            }
-            startStop()
-        }
-
-        // Auto-stop: once per day. Record the "fired today" flag as soon as
-        // the scheduled moment passes, even if nothing was running, so that
-        // a later manual start isn't stopped again later the same day.
-        if !isSameDayAsNow(lastAutoStopDate, calendar: calendar, now: now),
-           stopRule.shouldFire(now: now, calendar: calendar) {
-            lastAutoStopDate = now
-            if stateMachine.state != .idle {
-                startStop()
-            }
-        }
-    }
-
-    private func isSameDayAsNow(_ date: Date?, calendar: Calendar, now: Date) -> Bool {
-        guard let date else { return false }
-        return calendar.isDate(date, inSameDayAs: now)
+extension TBTimer: AutoSchedulerHost {
+    /// Resolves the preferred auto-start preset name, falling back to
+    /// active when the stored default no longer exists.
+    var autoStartPreferredScheduleName: String {
+        defaultSchedule?.name ?? ""
     }
 }
 
@@ -629,5 +681,95 @@ extension TBTimer {
             sortBy: [SortDescriptor(\.name)]
         )
         schedules = (try? ctx.fetch(descriptor)) ?? []
+    }
+}
+
+// MARK: - Auto-scheduler
+
+/// Surface that `TBAutoScheduler` consults each poll. Lets the scheduler
+/// stay decoupled from `TBTimer`'s storage and state machine — required
+/// for testing without spinning up AppKit singletons.
+protocol AutoSchedulerHost: AnyObject {
+    /// `true` when the state machine is idle (no work or rest running).
+    var isIdle: Bool { get }
+    /// Rule that decides "should auto-start now?".
+    var startRule: TBScheduleRule { get }
+    /// Rule that decides "should auto-stop now?".
+    var stopRule: TBScheduleRule { get }
+    /// Preferred preset name to switch to before auto-starting. Empty
+    /// means "leave the current selection alone".
+    var autoStartPreferredScheduleName: String { get }
+    /// Switches the active preset if the name resolves.
+    func setActiveByName(_ name: String)
+    /// Toggles idle ↔ work/rest. Same routing the menu-bar button uses.
+    func startStop()
+}
+
+/// Polls every `pollInterval` seconds and fires the auto-start /
+/// auto-stop transitions at most once per calendar day.
+final class TBAutoScheduler {
+    private weak var host: AutoSchedulerHost?
+    private var pollTimer: Timer?
+    private var lastAutoStartDate: Date?
+    private var lastAutoStopDate: Date?
+    private let pollInterval: TimeInterval
+    private let calendar: Calendar
+
+    init(host: AutoSchedulerHost,
+         pollInterval: TimeInterval = 30,
+         calendar: Calendar = .current) {
+        self.host = host
+        self.pollInterval = pollInterval
+        self.calendar = calendar
+    }
+
+    /// Arms the repeating timer. Idempotent: a second call replaces the
+    /// previous timer so the poll cadence can be re-configured at runtime.
+    func start() {
+        stop()
+        pollTimer = Timer.scheduledTimer(withTimeInterval: pollInterval,
+                                         repeats: true) { [weak self] _ in
+            self?.check()
+        }
+    }
+
+    /// Cancels the repeating timer. Safe to call when not started.
+    func stop() {
+        pollTimer?.invalidate()
+        pollTimer = nil
+    }
+
+    /// Single poll. Exposed (internal) so tests can drive without
+    /// waiting on `Timer.scheduledTimer`.
+    func check(now: Date = Date()) {
+        guard let host else { return }
+
+        // Auto-start: once per day, only while idle.
+        if !isSameDayAsNow(lastAutoStartDate, now: now),
+           host.isIdle,
+           host.startRule.shouldFire(now: now, calendar: calendar) {
+            lastAutoStartDate = now
+            let preferred = host.autoStartPreferredScheduleName
+            if !preferred.isEmpty {
+                host.setActiveByName(preferred)
+            }
+            host.startStop()
+        }
+
+        // Auto-stop: once per day. Record the "fired today" flag as soon
+        // as the scheduled moment passes, even if nothing was running, so
+        // a later manual start isn't stopped again later the same day.
+        if !isSameDayAsNow(lastAutoStopDate, now: now),
+           host.stopRule.shouldFire(now: now, calendar: calendar) {
+            lastAutoStopDate = now
+            if !host.isIdle {
+                host.startStop()
+            }
+        }
+    }
+
+    private func isSameDayAsNow(_ date: Date?, now: Date) -> Bool {
+        guard let date else { return false }
+        return calendar.isDate(date, inSameDayAs: now)
     }
 }
