@@ -20,13 +20,19 @@ swiftlint lint TomatoBar/
 
 ## Key Files
 
-- `TomatoBar/Timer.swift` — Core timer logic, state machine, scheduling (`TBTimer`, `TBScheduleRule`)
-- `TomatoBar/View.swift` — SwiftUI popover views (intervals, settings)
-- `TomatoBar/State.swift` — State machine types (idle/work/rest)
 - `TomatoBar/App.swift` — Entry point, menu-bar setup (`TBStatusItem`)
-- `TomatoBar/Log.swift` — Structured event logging (`TBLogEvent` protocol)
-- `TomatoBar/Player.swift` — Sound playback (`TBPlayer`)
-- `TomatoBar/Notifications.swift` — macOS notification dispatch (`TBNotificationCenter`)
+- `TomatoBar/State.swift` — State machine types (idle/work/rest)
+- `TomatoBar/Core/Timer.swift` — Core timer logic, state machine (`TBTimer`)
+- `TomatoBar/Core/TBScheduleRule.swift` — Day-of-week schedule rule type
+- `TomatoBar/Core/Schedule.swift` — SwiftData `TBSchedule` model (multi-schedule presets, cadence)
+- `TomatoBar/Views/TBPopoverView.swift` — Root popover container (tabbed)
+- `TomatoBar/Views/IntervalsView.swift` — Intervals/cadence picker UI + cycle bar
+- `TomatoBar/Views/SettingsView.swift` — Settings tab (`@AppStorage` bindings)
+- `TomatoBar/Views/SoundsView.swift` — Sounds tab
+- `TomatoBar/Views/DayPickerView.swift` — Day-of-week chip picker
+- `TomatoBar/Services/Player.swift` — Sound playback (`TBPlayer`)
+- `TomatoBar/Services/Notifications.swift` — macOS notification dispatch (`TBNotificationCenter`)
+- `TomatoBar/Utilities/Log.swift` — Structured event logging (`TBLogEvent` protocol)
 - `TomatoBarTests/TomatoBarTests.swift` — Unit tests (Swift Testing framework)
 
 ## Code Style
@@ -47,3 +53,5 @@ swiftlint lint TomatoBar/
 - **SwiftLint config.** `.swiftlint.yml` disables `trailing_comma` and `opening_brace`. Don't re-enable or pass `--config`.
 - **Never edit these files:** `TomatoBar.xcodeproj/project.pbxproj`, `TomatoBar.entitlements`, `export_options.plist` — signing-critical.
 - **Fully sandboxed.** No entitlements beyond `com.apple.security.app-sandbox`.
+- **SwiftData container.** `TBSchedule` model uses SwiftData. Container wired in `TBTimer` init; tests cover CRUD via `ScheduleCRUDTests`.
+- **Cycle bar widths.** `IntervalsView` cycle bar uses proportional widths based on `totalMinutes` formula — don't hardcode block widths.
